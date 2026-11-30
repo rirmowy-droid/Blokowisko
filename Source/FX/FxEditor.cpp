@@ -57,8 +57,8 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
         b->setColour (juce::TextButton::buttonOnColourId, ui::rust);
         addAndMakeVisible (*b);
     }
-    oldBtn.setTooltip (pl ("Brzmienie lat 1978–85: węższe pasmo i stereo, więcej środka, nasycenie taśmy i konsolety."));
-    newBtn.setTooltip (pl ("Brzmienie revivalu 2010–26: pełne pasmo, powietrze na górze, szerokie stereo i sklejenie kompresorem."));
+    oldBtn.setTooltip (pl ("Brzmienie lat 1978–85 (zmierzone na Joy Division, Kino, Madame): więcej dołu i prezencji, jaśniejsza góra, szerokie stereo, pełna dynamika."));
+    newBtn.setTooltip (pl ("Brzmienie revivalu 2010–26 (zmierzone na Molchat Doma, Lebanon Hanover): ciemniejsza góra, mniej subbasu, węższe stereo, głośniej i mocniej ściśnięte."));
     oldBtn.onClick = [this] { setEra (0); };
     newBtn.onClick = [this] { setEra (1); };
 

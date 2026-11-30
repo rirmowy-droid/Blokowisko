@@ -27,3 +27,25 @@ Stan: 30.11.2026. „Potwierdzone” = sprzęt / technika sprawdzone w wywiadach
 Ostinato z Nowego Jorku, Mówiony post-punk, Stadionowy chłód, Głos z megafonu, Detroit, Darkwave z garażu, Gotycki shoegaze, Bębny w piwnicy, Bas DI na taśmę, Polivoks przez echo, Bas z magnetofonu, Głos z Rock-Klubu, Doomer, Szkło z bloku, Władywostok, Bas z Mińska, Ściana pogłosu, Bębny z blokowiska, Baryton w katedrze, Brud z PRL.
 
 Molchat Doma: potwierdzone jest tylko, że Komogortsev nagrywa, miksuje i masteruje sam w domowym studiu (FL Studio) i programuje automat – szczegółów efektów gitary brak.
+
+## Pomiary nagrań referencyjnych (30.11.2026)
+Analiza całych utworów: głośność RMS, crest (szczyt/RMS), rozrzut głośności, częstotliwość, poniżej której jest 98,5% energii, szerokość stereo (energia boków względem środka).
+
+| Utwór | RMS | Crest | Pasmo do | Boki/środek |
+|---|---|---|---|---|
+| Joy Division – Shadowplay (1979) | −15,6 dB | 15,8 dB | 7,3 kHz | −8,1 dB |
+| Joy Division – Day of the Lords (1979) | −18,1 | 18,2 | 4,7 kHz | −7,3 |
+| Joy Division – Love Will Tear Us Apart (Substance 1988) | −20,4 | 18,9 | 9,5 kHz | −10,8 |
+| Kino – Следи за собой (1990) | −16,1 | 16,2 | 5,5 kHz | −10,9 |
+| Madame – Szachy (1983) | −16,2 | 16,6 | 11,8 kHz | −10,0 |
+| Madame – Może właśnie Sybilla (1983) | −16,2 | 16,4 | 7,8 kHz | −8,2 |
+| Molchat Doma – Волны (2018) | −11,4 | 12,1 | 3,9 kHz | −19,3 |
+| Lebanon Hanover – Stahlwerk (2013) | −13,1 | 12,7 | 3,8 kHz | −7,5 |
+| Ленинград – Когда-то ты был битником (2000, cover) | −14,8 | 15,9 | 8,2 kHz | −11,6 (poza grupami) |
+
+Średnio (old: JD, Kino, Madame; modern: Molchat Doma, Lebanon Hanover), względem 1 kHz:
+- old ma więcej dołu (63–160 Hz o 6–11 dB), więcej prezencji 2–3 kHz (o 4–6 dB) i jaśniejszą górę (5–16 kHz o 6–17 dB);
+- old jest szerszy powyżej ~300 Hz (boki ok. −6 dB vs ok. −13 dB w modern), dół w obu grupach blisko mono;
+- modern jest głośniejszy o ok. 5 dB i bardziej ściśnięty (crest ok. 12 dB vs 16–19 dB).
+
+Wniosek: pierwsza wersja przełącznika miała kierunek odwrotny (modern = szerzej i jaśniej). Krzywe Old school / Modern zostały przestawione według tych pomiarów. Próba jest mała (6 + 2 utwory) – kolejne nagrania modern poprawią dokładność.

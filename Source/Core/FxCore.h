@@ -195,24 +195,29 @@ public:
     {
         if (p.era == lastEra) return;
         lastEra = p.era;
-        if (p.era == 0) // old school: waskie pasmo, wezsze stereo, wiecej srodka
+        // Krzywe skalibrowane na nagraniach referencyjnych (docs/RESEARCH.md):
+        // old school (Joy Division, Kino, Madame) vs modern (Molchat Doma, Lebanon Hanover).
+        // Old: wiecej dolu i prezencji 2-3 kHz, jasniejsza gora, szerokie stereo, pelna dynamika.
+        // Modern: mniej subbasu, ciemna gora, waskie stereo, glosniej i mocniej scisniete.
+        if (p.era == 0)
         {
-            for (auto* b : { &eHpL, &eHpR }) b->highpass (55, 0.7f, fs);
-            for (auto* b : { &eLpL, &eLpR }) b->lowpass (10500, 0.7f, fs);
-            for (auto* b : { &eLp2L, &eLp2R }) b->lowpass (13000, 0.6f, fs);
-            for (auto* b : { &ePkL, &ePkR }) b->peak (1200, 0.8f, 1.5f, fs);
-            for (auto* b : { &eShL, &eShR }) b->highShelf (9000, 0.0f, fs);
-            width = 0.7f;
+            for (auto* b : { &eHpL, &eHpR })   b->highpass (28, 0.7f, fs);
+            for (auto* b : { &ePkL, &ePkR })   b->lowShelf (150, 3.0f, fs);
+            for (auto* b : { &eLp2L, &eLp2R }) b->peak (2300, 1.0f, 2.5f, fs);
+            for (auto* b : { &eShL, &eShR })   b->highShelf (6000, 2.0f, fs);
+            for (auto* b : { &eLpL, &eLpR })   b->lowpass (17000, 0.6f, fs);
+            width = 1.25f;
         }
-        else // modern: pelne pasmo, powietrze, szeroko, sklejone
+        else
         {
-            for (auto* b : { &eHpL, &eHpR }) b->highpass (30, 0.7f, fs);
-            for (auto* b : { &eLpL, &eLpR }) b->lowpass (20000, 0.5f, fs);
-            for (auto* b : { &eLp2L, &eLp2R }) b->lowpass (20000, 0.5f, fs);
-            for (auto* b : { &ePkL, &ePkR }) b->lowShelf (90, 1.0f, fs);
-            for (auto* b : { &eShL, &eShR }) b->highShelf (9000, 2.0f, fs);
-            width = 1.3f;
+            for (auto* b : { &eHpL, &eHpR })   b->highpass (48, 0.75f, fs);
+            for (auto* b : { &ePkL, &ePkR })   b->lowShelf (150, -3.0f, fs);
+            for (auto* b : { &eLp2L, &eLp2R }) b->peak (2300, 1.0f, -2.5f, fs);
+            for (auto* b : { &eShL, &eShR })   b->highShelf (6000, -6.0f, fs);
+            for (auto* b : { &eLpL, &eLpR })   b->lowpass (8500, 0.6f, fs);
+            width = 0.6f;
         }
+        sideLp.setLP (150, fs);
     }
 
     void process (float* L, float* R, int n, double hostBpm)
@@ -239,7 +244,7 @@ public:
 
         const float lfoInc = clampf (p.modRate, 0.02f, 10.0f) / fs;
         updateEra();
-        const float eraN = 1.0f / std::tanh (1.3f);
+        const float eraN = 1.0f / std::tanh (1.15f);
         const float glueAtt = std::exp (-1.0f / (0.01f * fs)), glueRel = std::exp (-1.0f / (0.2f * fs));
         for (int i = 0; i < n; ++i)
         {
@@ -353,15 +358,19 @@ public:
             l = eShL.tick (ePkL.tick (eLp2L.tick (eLpL.tick (eHpL.tick (l)))));
             r = eShR.tick (ePkR.tick (eLp2R.tick (eLpR.tick (eHpR.tick (r)))));
             {
-                const float m = 0.5f * (l + r), sd = 0.5f * (l - r) * width;
-                l = m + sd; r = m - sd;
+                // szerokosc tylko powyzej ~150 Hz, dol zostaje blisko mono (jak w obu grupach nagran)
+                const float m = 0.5f * (l + r), sd = 0.5f * (l - r);
+                const float sLow = sideLp.lp (sd);
+                const float sOut = (sd - sLow) * width + sLow * 0.5f;
+                l = m + sOut; r = m - sOut;
             }
-            if (p.era == 0) { l = std::tanh (l * 1.3f) * eraN; r = std::tanh (r * 1.3f) * eraN; }
+            if (p.era == 0) { l = std::tanh (l * 1.15f) * eraN; r = std::tanh (r * 1.15f) * eraN; }
             else
             {
+                // modern: glosniej i ciasniej (crest ok. 12 dB zamiast 16-19 dB)
                 const float a = 0.5f * std::fabs (l + r);
                 glue = a > glue ? glueAtt * glue + (1 - glueAtt) * a : glueRel * glue + (1 - glueRel) * a;
-                const float gr = (glue > 0.2f ? std::pow (glue / 0.2f, -0.5f) : 1.0f) * 1.26f; // 2:1, +2 dB
+                const float gr = (glue > 0.05f ? std::pow (glue / 0.05f, -0.667f) : 1.0f) * 1.6f; // 3:1, +4 dB
                 l *= gr; r *= gr;
             }
 
@@ -383,6 +392,7 @@ private:
     Biquad eHpL, eHpR, eLpL, eLpR, eLp2L, eLp2R, ePkL, ePkR, eShL, eShR;
     int lastEra = -1;
     float width = 1, glue = 0;
+    OnePole sideLp;
 };
 
 // ---------------------------------------------------------------- presety
