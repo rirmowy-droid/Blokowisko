@@ -82,7 +82,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     knob ("treble", "Góra", "Góra (3 kHz) – szkło i dzwonienie.");
     knob ("lowcut", "Low cut", "Obcina dudnienie poniżej wybranej częstotliwości. Typowo: gitara 80–150 Hz, wokal 150–200 Hz, bas ok. 40 Hz.");
     // modulacja
-    combo ("mod", "Chorus jak w JC-120, flanger (Electric Mistress), ensemble jak smyczki Solina albo wibrato.");
+    combo ("mod", "Chorus jak w JC-120, flanger (Electric Mistress), ensemble jak smyczki Solina, wibrato albo flanger od uderzeń – przemiata przy każdym uderzeniu (Tempo = jak długo wraca).");
     knob ("modRate", "Tempo", "Szybkość modulacji.");
     knob ("modDepth", "Głębia", "Jak mocno faluje.");
     knob ("modMix", "Mix", "Ile efektu słychać.");
@@ -97,6 +97,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     combo ("room", "Pokój: sucha, bliska przestrzeń. Płyta: klasyczny pogłos studia. Katedra: długi ogon. Sprężyna: krótki, „ćwierkający” pogłos jak w lampowych Fenderach.");
     knob ("roomSize", "Rozmiar", "Rozmiar i długość przestrzeni.");
     knob ("roomMix", "Mix", "Ile przestrzeni słychać.");
+    knob ("micDist", "Mikrofon daleki", "Domieszka drugiego mikrofonu ok. metra od głośnika (jak SM57 przy kolumnie + U47 dalej u Mike'a Hedgesa). Pełniejsze, bardziej „pokojowe” brzmienie z lekkim filtrem grzebieniowym.");
     // wyjscie
     knob ("doubler", "Podwojenie", "Sztuczne podwojenie (ADT): druga kopia lekko opóźniona po bokach. Poszerza jak dwie nagrane ścieżki.");
     knob ("tape", "Taśma", "Nasycenie i przyciemnienie magnetofonu na całości.");
@@ -230,5 +231,6 @@ void FxEditor::resized()
     panels.push_back ({ pl ("Przestrzeń"), { 576, 318, 416, 238 } });
     combos.at ("room")->setBounds (590, 346, 200, 26);
     place ("roomSize", 620, 394);
-    place ("roomMix", 760, 394);
+    place ("roomMix", 740, 394);
+    place ("micDist", 870, 394);
 }

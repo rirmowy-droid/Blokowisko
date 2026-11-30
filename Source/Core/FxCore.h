@@ -33,7 +33,7 @@ inline const AmpDef& amp (int i)
     return a[std::clamp (i, 0, kNumAmps - 1)];
 }
 
-constexpr int kNumMods = 5;   // Wyl, Chorus, Flanger, Ensemble, Wibrato
+constexpr int kNumMods = 6;   // Wyl, Chorus, Flanger, Ensemble, Wibrato, Flanger od uderzen
 constexpr int kNumRooms = 5;  // Wyl, Pokoj, Plyta, Katedra, Sprezyna
 constexpr int kNumSync = 7;   // ms, 1/16, 1/8, 1/8 kropka, 1/4, 1/4 kropka, 1/2
 inline float syncBeats (int s)
@@ -57,6 +57,7 @@ struct FxParams
     float doubler = 0.2f, tape = 0.15f, outDb = 0;
     int era = 0; // 0 = old school (1978-85), 1 = modern ciemny (DIY/darkwave), 2 = modern zespolowy
     float lowCut = 20; // filtr dolnozaporowy na wejsciu [Hz]
+    float micDist = 0; // domieszka mikrofonu ok. 1 m od glosnika (SM57 + U47 jak u Hedgesa)
 };
 
 // ---------------------------------------------------------------- wzmacniacz (jeden kanal)
@@ -187,6 +188,8 @@ public:
         modL.init ((int) (0.04f * fs)); modR.init ((int) (0.04f * fs));
         echo.init ((int) (2.3f * fs));
         dblA.init ((int) (0.05f * fs)); dblB.init ((int) (0.05f * fs));
+        micL.init ((int) (0.03f * fs)); micR.init ((int) (0.03f * fs));
+        micHpL.setLP (160, fs); micHpR.setLP (160, fs); micLpL.setLP (9000, fs); micLpR.setLP (9000, fs);
         room.prepare (fs);
         echoHp.setLP (120, fs);
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
@@ -198,7 +201,7 @@ public:
 
     void reset()
     {
-        modL.clear(); modR.clear(); echo.clear(); dblA.clear(); dblB.clear(); room.clear();
+        modL.clear(); modR.clear(); echo.clear(); dblA.clear(); dblB.clear(); room.clear(); micL.clear(); micR.clear(); envF = 0;
         ampL.reset(); ampR.reset();
         env = 0; echoCur = -1; fbL = fbR = 0; glue = 0;
         for (auto* b : { &eHpL, &eHpR, &eLpL, &eLpR, &eLp2L, &eLp2R, &ePkL, &ePkR, &eShL, &eShR }) b->reset();
@@ -286,6 +289,18 @@ public:
             // 2) wzmacniacz + kolumna
             l = ampL.tick (l); r = ampR.tick (r);
 
+            // 2b) mikrofon daleki: ok. 1 m od glosnika = 2,9 ms pozniej, bez efektu zblizeniowego, z pierwszymi odbiciami
+            if (p.micDist > 0.001f)
+            {
+                micL.push (l); micR.push (r);
+                const float ms = 0.001f * fs;
+                float dl = micL.read (2.9f * ms) + 0.35f * micL.read (7.3f * ms) + 0.25f * micL.read (11.9f * ms) + 0.18f * micL.read (17.1f * ms);
+                float dr = micR.read (3.1f * ms) + 0.35f * micR.read (8.1f * ms) + 0.25f * micR.read (13.3f * ms) + 0.18f * micR.read (16.2f * ms);
+                dl = micLpL.lp (micHpL.hp (dl)) * 0.6f; dr = micLpR.lp (micHpR.hp (dr)) * 0.6f;
+                l = l * (1 - 0.4f * p.micDist) + dl * p.micDist;
+                r = r * (1 - 0.4f * p.micDist) + dr * p.micDist;
+            }
+
             // 3) modulacja
             if (p.modType > 0 && p.modMix > 0.001f)
             {
@@ -324,6 +339,25 @@ public:
                         wl *= 0.4f; wr *= 0.4f;
                         l = l * (1 - 0.7f * p.modMix) + wl * p.modMix;
                         r = r * (1 - 0.7f * p.modMix) + wr * p.modMix;
+                        break;
+                    }
+                    case 5: // flanger od uderzen: przemiatanie sterowane obwiednia, kilka flangerow naraz (Hedges, „A Forest”)
+                    {
+                        const float a = std::max (std::fabs (l), std::fabs (r));
+                        const float relT = clampf (0.6f / std::max (p.modRate, 0.05f), 0.05f, 3.0f);
+                        const float relK = std::exp (-1.0f / (relT * fs)), attK = std::exp (-1.0f / (0.001f * fs));
+                        envF = a > envF ? attK * envF + (1 - attK) * a : relK * envF + (1 - relK) * a;
+                        const float e = clampf ((20.0f * std::log10 (envF + 1e-6f) + 40.0f) / 34.0f, 0.0f, 1.0f);
+                        modL.push (l + fbL * 0.55f); modR.push (r + fbR * 0.55f);
+                        static const float base[3] = { 0.5f, 1.1f, 2.3f }, range[3] = { 4.0f, 6.0f, 8.0f };
+                        for (int k = 0; k < 3; ++k)
+                        {
+                            wl += modL.read ((base[k] + p.modDepth * range[k] * (1.0f - e)) * ms);
+                            wr += modR.read ((base[k] * 1.13f + p.modDepth * range[k] * (1.0f - e)) * ms);
+                        }
+                        wl *= 0.4f; wr *= 0.4f; fbL = wl; fbR = wr;
+                        l = (l + wl * p.modMix) / (1 + 0.6f * p.modMix);
+                        r = (r + wr * p.modMix) / (1 + 0.6f * p.modMix);
                         break;
                     }
                     default: // wibrato (calkiem mokre)
@@ -427,6 +461,9 @@ private:
     OnePole echoLp, echoHp, tapeL, tapeR, dcL, dcR;
     float env = 0, lfo = 0, vib = 0, fbL = 0, fbR = 0, echoCur = -1, wowPh = 0, flPh = 0, adt = 0;
     Biquad eHpL, eHpR, eLpL, eLpR, eLp2L, eLp2R, ePkL, ePkR, eShL, eShR;
+    DelayLine micL, micR;
+    OnePole micHpL, micHpR, micLpL, micLpR;
+    float envF = 0;
     int lastEra = -1;
     float width = 1, glue = 0, lastLowCut = -1, ms2 = 0, protK = 0.0001f, protRise = 0.0001f, protGain = 1;
     Biquad inHpL, inHpR;
@@ -467,8 +504,8 @@ inline std::vector<Preset> makePresets()
     // ============================================================ BRITISH / OLD SCHOOL
     { "Atmosfera Hannetta", UK, OLD, "Gitara", "Vox UL730 Sumnera z mocą ze stopnia końcowego; Hannett dokładał cyfrowe opóźnienia AMS, Time Modulator i płytę EMT.",
       mk (1, .4f, 0, -.1f, .1f, 0,    1, .2f, .3f, .3f,   0, 380, .3f, .1f, .4f, .15f,   2, .6f, .35f, .6f, .2f) },
-    { "Las o północy", UK, OLD, "Gitara", "Jazz Chorus z SM57 przy głośniku i Neumannem U47 ok. metra dalej, flanger, obniżony strój (The Cure, „Seventeen Seconds”).",
-      mk (0, .1f, 0, 0, .2f, 0,       2, .15f, .7f, .55f, 4, 400, .3f, .1f, .5f, .2f,   1, .5f, .3f, .1f, .1f) },
+    { "Las o północy", UK, OLD, "Gitara", "Jazz Chorus z SM57 przy głośniku i Neumannem U47 ok. metra dalej, flangery sterowane siłą uderzenia (Mike Hedges, The Cure, „A Forest”).",
+      mk (0, .1f, 0, 0, .2f, 0,       5, .4f, .7f, .55f, 4, 400, .3f, .1f, .5f, .2f,    1, .5f, .3f, .1f, .1f) },
     { "Funk z fabryki", UK, OLD, "Gitara", "Tranzystorowy Carlsbro, sucho, dużo góry, bez kompresji i prawie bez efektów (Andy Gill, Gang of Four).",
       mk (0, .35f, -.5f, .1f, .7f, 0,  0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .15f, .06f, 0, .05f) },
     { "Metalowe pudło", UK, OLD, "Gitara", "Aluminiowa gitara w mały tranzystorowy „sześcian”, góra na 10, dół na zero, z efektów tylko Electric Mistress (Keith Levene, PiL).",
@@ -547,6 +584,7 @@ inline std::vector<Preset> makePresets()
     };
     // modern zespolowy, sprezyna i slapback wg wskazowek dla wspolczesnego post-punku (przyblizone)
     auto ov = [&v] (const char* name, auto fn) { for (auto& x : v) if (std::string (x.name) == name) fn (x); };
+    ov ("Las o północy", [] (Preset& x) { x.p.micDist = .5f; });
     ov ("Mówiony post-punk", [] (Preset& x) { x.era = 2; x.p.mid = -.2f; x.p.treble = .4f; x.p.echoSync = 0; x.p.echoMs = 110; x.p.echoFb = .1f; x.p.echoMix = .12f; x.p.roomType = 4; x.p.roomSize = .4f; x.p.roomMix = .15f; });
     ov ("Dublińska ściana", [] (Preset& x) { x.era = 2; x.p.roomType = 4; x.p.roomSize = .5f; x.p.roomMix = .25f; });
     ov ("Stadionowy chłód", [] (Preset& x) { x.era = 2; x.p.mid = -.3f; });

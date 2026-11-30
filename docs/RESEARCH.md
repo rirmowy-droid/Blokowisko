@@ -68,3 +68,5 @@ Sprawdzone w Sound On Sound („Classic Tracks: The Cure – A Forest”, 2004):
 - Hedges: nawet siedem flangerów sterowanych obwiednią na „A Forest” (tego dokument nie miał źle, ale nie wszedł jeszcze do wtyczek).
 Poprawki do dokumentu: „Play For Today” to utwór z „Seventeen Seconds”, nie osobny album. Artykuł SOS nie wspomina o bramkach – bramkowany pogłos jest w automacie jako ogólny efekt lat 80., bez przypisywania go zespołom post-punkowym.
 Nowe w automacie: **Bramka** + **Czas bramki** (bramkowany pogłos na werbel, tomy, klask), **Ścisk** (kompresja szyny 4:1), **Równoległa** (kompresja równoległa 20:1), 7 gotowych ustawień studia.
+- **Mikrofon daleki** (Blokowisko FX): druga „para uszu” ok. 1 m od głośnika – SM57 przy kolumnie + U47 dalej, jak Hedges nagrywał JC-120 Smitha.
+- **Flanger od uderzeń** (Blokowisko FX, modulacja nr 6): kilka flangerów naraz, przemiatanych obwiednią sygnału – nawiązanie do „siedmiu flangerów na obwiedni” w „A Forest”. Preset „Las o północy” używa obu.

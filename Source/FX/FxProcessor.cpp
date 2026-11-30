@@ -12,7 +12,7 @@ juce::String bip (float v, int) { const int p = juce::roundToInt (v * 100); retu
 
 const char* kIds[] = { "comp", "amp", "drive", "bass", "mid", "treble", "cab", "mod", "modRate", "modDepth", "modMix",
                        "echoSync", "echoMs", "echoFb", "echoWow", "echoTone", "echoMix", "room", "roomSize", "roomMix",
-                       "doubler", "tape", "out", "era", "lowcut" };
+                       "doubler", "tape", "out", "era", "lowcut", "micDist" };
 } // namespace
 
 FxProcessor::FxProcessor()
@@ -44,7 +44,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FxProcessor::createLayout()
     f ("mid", "Środek", Range (-1, 1), d.mid, bip);
     f ("treble", "Góra", Range (-1, 1), d.treble, bip);
     ps.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "cab", 1 }, pl ("Kolumna"), d.cab));
-    c ("mod", "Modulacja", { pl ("Wyłączona"), "Chorus", "Flanger", pl ("Ensemble (smyczki)"), "Wibrato" }, d.modType);
+    c ("mod", "Modulacja", { pl ("Wyłączona"), "Chorus", "Flanger", pl ("Ensemble (smyczki)"), "Wibrato", pl ("Flanger od uderzeń") }, d.modType);
     f ("modRate", "Tempo modulacji", Range (0.05f, 8.0f, 0.01f, 0.4f), d.modRate, [] (float v, int) { return juce::String (v, 2) + " Hz"; });
     f ("modDepth", "Głębia", Range (0, 1), d.modDepth, pct);
     f ("modMix", "Mix modulacji", Range (0, 1), d.modMix, pct);
@@ -61,6 +61,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FxProcessor::createLayout()
     f ("tape", "Taśma", Range (0, 1), d.tape, pct);
     c ("era", "Epoka", { "Old school", "Modern ciemny", pl ("Modern zespołowy") }, d.era);
     f ("lowcut", "Low cut", Range (20, 400, 1, 0.5f), d.lowCut, [] (float v, int) { return v < 21 ? pl ("wył.") : juce::String (juce::roundToInt (v)) + " Hz"; });
+    f ("micDist", "Mikrofon daleki", Range (0, 1), d.micDist, pct);
     f ("out", "Głośność", Range (-24, 12, 0.1f), d.outDb, [] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; });
     return { ps.begin(), ps.end() };
 }
@@ -86,7 +87,7 @@ void FxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuff
     p.echoSync = (int) get ("echoSync"); p.echoMs = get ("echoMs"); p.echoFb = get ("echoFb"); p.echoWow = get ("echoWow");
     p.echoTone = get ("echoTone"); p.echoMix = get ("echoMix");
     p.roomType = (int) get ("room"); p.roomSize = get ("roomSize"); p.roomMix = get ("roomMix");
-    p.doubler = get ("doubler"); p.tape = get ("tape"); p.outDb = get ("out"); p.era = (int) get ("era"); p.lowCut = get ("lowcut");
+    p.doubler = get ("doubler"); p.tape = get ("tape"); p.outDb = get ("out"); p.era = (int) get ("era"); p.lowCut = get ("lowcut"); p.micDist = get ("micDist");
 
     double bpm = 120;
     if (auto* ph = getPlayHead())
@@ -128,7 +129,7 @@ void FxProcessor::applyPreset (int index)
     set ("modDepth", v.modDepth); set ("modMix", v.modMix); set ("echoSync", (float) v.echoSync); set ("echoMs", v.echoMs);
     set ("echoFb", v.echoFb); set ("echoWow", v.echoWow); set ("echoTone", v.echoTone); set ("echoMix", v.echoMix);
     set ("room", (float) v.roomType); set ("roomSize", v.roomSize); set ("roomMix", v.roomMix);
-    set ("doubler", v.doubler); set ("tape", v.tape); set ("out", v.outDb); set ("era", (float) v.era); set ("lowcut", v.lowCut);
+    set ("doubler", v.doubler); set ("tape", v.tape); set ("out", v.outDb); set ("era", (float) v.era); set ("lowcut", v.lowCut); set ("micDist", v.micDist);
 }
 
 void FxProcessor::getStateInformation (juce::MemoryBlock& destData)
