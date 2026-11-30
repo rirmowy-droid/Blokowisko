@@ -36,6 +36,7 @@ BlokProcessor::BlokProcessor()
     auto get = [this] (const juce::String& id) { return apvts.getRawParameterValue (id); };
     pMachine = get ("machine"); pSwing = get ("swing"); pTempo = get ("tempo"); pRun = get ("run"); pSeq = get ("seq");
     pHan = get ("hannett"); pHanMs = get ("hannettMs"); pPlate = get ("plate"); pTape = get ("tape"); pCrush = get ("crush"); pMaster = get ("master");
+    pGated = get ("gated"); pGateMs = get ("gateMs"); pHedges = get ("hedges"); pSqueeze = get ("squeeze"); pParallel = get ("parallel");
     for (int l = 0; l < kNumLanes; ++l)
     {
         pLvl[l] = get (laneId ("lvl", l)); pTune[l] = get (laneId ("tune", l)); pDec[l] = get (laneId ("dec", l));
@@ -62,6 +63,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlokProcessor::createLayout(
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "plate", 1 }, pl ("Płyta"), Range (0.0f, 1.0f), 0.12f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "tape", 1 }, pl ("Taśma"), Range (0.0f, 1.0f), 0.1f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "crush", 1 }, "Bity", Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "gated", 1 }, "Bramka", Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "gateMs", 1 }, "Czas bramki", Range (80.0f, 600.0f, 1.0f), 250.0f,
+                                                               Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " ms"; })));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "hedges", 1 }, pl ("Talerze Hedgesa"), Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "squeeze", 1 }, pl ("Ścisk"), Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "parallel", 1 }, pl ("Równoległa"), Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "master", 1 }, pl ("Głośność"), Range (0.0f, 1.5f), 0.8f, Attr().withStringFromValueFunction (pct)));
 
     for (int l = 0; l < kNumLanes; ++l)
@@ -101,6 +108,7 @@ void BlokProcessor::pullParams()
     p.seqOn = pSeq->load() > 0.5f;
     p.hannett = pHan->load(); p.hannettMs = pHanMs->load(); p.plate = pPlate->load();
     p.tape = pTape->load(); p.crush = pCrush->load(); p.master = pMaster->load();
+    p.gated = pGated->load(); p.gateMs = pGateMs->load(); p.hedges = pHedges->load(); p.squeeze = pSqueeze->load(); p.parallel = pParallel->load();
     for (int l = 0; l < kNumLanes; ++l)
     {
         p.lvl[l] = pLvl[l]->load(); p.tune[l] = pTune[l]->load(); p.dec[l] = pDec[l]->load();
@@ -170,6 +178,30 @@ void BlokProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         }
     }
     midi.clear();
+}
+
+// ------------------------------------------------------------------ ustawienia studia
+juce::StringArray BlokProcessor::studioNames()
+{
+    return { pl ("Sucho, z bliska (Hedges)"), pl ("Hannett: AMS i płyta"), pl ("Talerze Hedgesa („Play For Today”)"), pl ("Bramkowany werbel (lata 80.)"),
+             pl ("Ściśnięta szyna"), pl ("Kompresja równoległa (modern)"), pl ("Czysto – wszystko wyłączone") };
+}
+
+void BlokProcessor::applyStudio (int index)
+{
+    //                       hannett, ms,  plate, tape, crush, gated, gateMs, hedges, squeeze, parallel
+    static const float t[7][10] = {
+        { 0,   22, .25f, .1f,  0, 0,    250, 0,    .2f, 0    },
+        { .5f, 22, .3f,  .2f,  0, 0,    250, 0,    0,   0    },
+        { 0,   22, .2f,  .1f,  0, 0,    250, .7f,  0,   0    },
+        { 0,   22, 0,    .1f,  0, .7f,  250, 0,    .3f, 0    },
+        { 0,   22, .1f,  .15f, 0, 0,    250, 0,    .6f, 0    },
+        { 0,   22, .1f,  .1f,  0, 0,    250, 0,    .2f, .6f  },
+        { 0,   22, 0,    0,    0, 0,    250, 0,    0,   0    } };
+    if (index < 0 || index >= 7) return;
+    static const char* ids[10] = { "hannett", "hannettMs", "plate", "tape", "crush", "gated", "gateMs", "hedges", "squeeze", "parallel" };
+    for (int k = 0; k < 10; ++k)
+        if (auto* q = apvts.getParameter (ids[k])) q->setValueNotifyingHost (q->convertTo0to1 (t[index][k]));
 }
 
 // ------------------------------------------------------------------ wzory

@@ -188,9 +188,19 @@ BlokEditor::BlokEditor (BlokProcessor& p) : AudioProcessorEditor (p), proc (p), 
     addKnob (fxKnobs, "hannett", "Hannett", true)->s.setTooltip (pl ("Bardzo krótkie opóźnienie w stylu cyfrowego AMS, którego Martin Hannett używał na werblu Joy Division. Działa głównie na werbel, tomy i efekty."));
     addKnob (fxKnobs, "hannettMs", "Czas", true)->s.setTooltip (pl ("Czas opóźnienia Hannetta. 10–30 ms pogrubia i poszerza werbel, 60–90 ms daje wyraźne „klepnięcie”."));
     addKnob (fxKnobs, "plate", pl ("Płyta"), true)->s.setTooltip (pl ("Ciemny pogłos płytowy (w stylu EMT). Głównie na werbel i klask, stopa zostaje sucha."));
+    addKnob (fxKnobs, "gated", "Bramka", true)->s.setTooltip (pl ("Bramkowany pogłos lat 80.: gęsty pogłos na werblu, tomach i klasku, ucięty bramką tuż po uderzeniu."));
+    addKnob (fxKnobs, "gateMs", "Czas bramki", true)->s.setTooltip (pl ("Po ilu milisekundach bramka ucina pogłos. 150–300 ms to klasyka."));
+    addKnob (fxKnobs, "hedges", "Talerze", true)->s.setTooltip (pl ("Hi-haty i talerze przez trzy szybkie kompresory w szeregu – tak Mike Hedges uzyskał „totalny sustain” talerzy w „Play For Today” (The Cure)."));
+    addKnob (fxKnobs, "squeeze", pl ("Ścisk"), true)->s.setTooltip (pl ("Szybka kompresja całych bębnów (4:1) – zbija transjenty, bębny są gęstsze i równiejsze."));
+    addKnob (fxKnobs, "parallel", pl ("Równoległa"), true)->s.setTooltip (pl ("Kompresja równoległa: mocno zgnieciona kopia (20:1) dodana do suchych bębnów. Grubo, a atak zostaje."));
     addKnob (fxKnobs, "tape", pl ("Taśma"), true)->s.setTooltip (pl ("Nasycenie, przyciemnienie i lekkie falowanie magnetofonu (jak domowy Majak u Kino)."));
     addKnob (fxKnobs, "crush", "Bity", true)->s.setTooltip (pl ("Obniża rozdzielczość, jak 12-bitowe automaty samplowe (Yamaha RX, Oberheim DMX)."));
     addKnob (fxKnobs, "master", pl ("Głośność"), true);
+    studioBox.addItemList (BlokProcessor::studioNames(), 1);
+    studioBox.setTextWhenNothingSelected (pl ("Gotowe ustawienie studia…"));
+    studioBox.setTooltip (pl ("Ustawia naraz efekty i kompresję w sekcji Studio. Potem możesz dalej kręcić gałkami."));
+    studioBox.onChange = [this] { if (studioBox.getSelectedId() > 0) proc.applyStudio (studioBox.getSelectedId() - 1); };
+    addAndMakeVisible (studioBox);
 
     // MIDI
     for (int b : { 1, 2, 4, 8 }) barsBox.addItem (juce::String (b) + (b == 1 ? pl (" takt") : (b < 5 ? pl (" takty") : pl (" taktów"))), b);
@@ -357,12 +367,15 @@ void BlokEditor::resized()
     gridHelp.setBounds (600, ty + 4, 446, 26);
 
     fxPanel = { 8, 514, 492, 202 };
+    studioBox.setBounds (180, 518, 310, 22);
     for (int i = 0; i < fxKnobs.size(); ++i)
     {
+        // kolejnosc: swing, hannett, czas, plyta, bramka, czas bramki | talerze, scisk, rownolegla, tasma, bity, glosnosc
         auto* k = fxKnobs[i];
-        const int x = 18 + i * 68;
-        k->label.setBounds (x - 4, 540, 72, 16);
-        k->s.setBounds (x, 558, 64, 84);
+        const int col = i % 6, row = i / 6;
+        const int x = 22 + col * 80, y = 544 + row * 86;
+        k->label.setBounds (x - 6, y, 76, 15);
+        k->s.setBounds (x, y + 15, 64, 68);
     }
 
     midiPanel = { 508, 514, 330, 202 };

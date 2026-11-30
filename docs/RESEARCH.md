@@ -60,3 +60,11 @@ Dokument z ogólnymi wskazówkami mikserskimi (bez pomiarów konkretnych nagrań
 Czego nie przyjęto i dlaczego:
 - Teza o „powietrzu na 12 kHz” i wysokim crest factorze w nowoczesnym post-punku kłóci się z pomiarami Molchat Doma i Lebanon Hanover (ciemna góra, crest ok. 12 dB). Dlatego modern jest podzielony na „ciemny” (zmierzony) i „zespołowy” (wg dokumentu).
 - Informacji o sprzęcie Twin Tribes (JX-3P, Poly-800, JC-120) nie udało się potwierdzić w źródłach – nie użyto ich w nazwach presetów.
+
+## Dokument o kompresorach i mikrofonach (30.11.2026) → automat Blokowisko
+Sprawdzone w Sound On Sound („Classic Tracks: The Cure – A Forest”, 2004):
+- Hedges: talerze dogrywane osobno, „trzy 1176 w szeregu”, sustain syczący ok. 20 s w „Play For Today” → gałka **Talerze** (3 szybkie kompresory w szeregu na hi-hatach i talerzach) i ustawienie studia „Talerze Hedgesa”.
+- Hedges: cała perkusja na mikrofonach stykowych C-ducer, zero przesłuchów i ambientu, przestrzeń dopiero z pogłosów i delayów → ustawienie „Sucho, z bliska (Hedges)”.
+- Hedges: nawet siedem flangerów sterowanych obwiednią na „A Forest” (tego dokument nie miał źle, ale nie wszedł jeszcze do wtyczek).
+Poprawki do dokumentu: „Play For Today” to utwór z „Seventeen Seconds”, nie osobny album. Artykuł SOS nie wspomina o bramkach – bramkowany pogłos jest w automacie jako ogólny efekt lat 80., bez przypisywania go zespołom post-punkowym.
+Nowe w automacie: **Bramka** + **Czas bramki** (bramkowany pogłos na werbel, tomy, klask), **Ścisk** (kompresja szyny 4:1), **Równoległa** (kompresja równoległa 20:1), 7 gotowych ustawień studia.
