@@ -4,8 +4,7 @@
 #include "Core/Engine.h"
 #include "Core/MidiWriter.h"
 
-inline juce::String pl (const char* s) { return juce::String::fromUTF8 (s); }
-inline juce::String pl (const std::string& s) { return juce::String::fromUTF8 (s.c_str()); }
+#include "Common/PolishText.h"
 
 /** Blokowisko: automat perkusyjny do post-punku i zimnej fali. */
 class BlokProcessor : public juce::AudioProcessor

@@ -77,5 +77,39 @@ struct DelayLine
     }
 };
 
+
+// Biquad RBJ (polki, szczyt, filtry)
+struct Biquad
+{
+    float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+    void reset() { z1 = z2 = 0; }
+    inline float tick (float x)
+    {
+        const float y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        return y;
+    }
+    void setCoefs (float B0, float B1, float B2, float A0, float A1, float A2)
+    { b0 = B0 / A0; b1 = B1 / A0; b2 = B2 / A0; a1 = A1 / A0; a2 = A2 / A0; }
+    void lowpass (float f, float q, float fs)  { float w = 2 * kPi * clampf (f, 10, fs * 0.45f) / fs, c = std::cos (w), al = std::sin (w) / (2 * q); setCoefs ((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al); }
+    void highpass (float f, float q, float fs) { float w = 2 * kPi * clampf (f, 10, fs * 0.45f) / fs, c = std::cos (w), al = std::sin (w) / (2 * q); setCoefs ((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al); }
+    void peak (float f, float q, float dB, float fs)
+    {
+        float A = std::pow (10.0f, dB / 40), w = 2 * kPi * clampf (f, 10, fs * 0.45f) / fs, c = std::cos (w), al = std::sin (w) / (2 * q);
+        setCoefs (1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A);
+    }
+    void lowShelf (float f, float dB, float fs)
+    {
+        float A = std::pow (10.0f, dB / 40), w = 2 * kPi * clampf (f, 10, fs * 0.45f) / fs, c = std::cos (w), s = std::sin (w), al = s / 2 * std::sqrt (2.0f), sa = 2 * std::sqrt (A) * al;
+        setCoefs (A * ((A + 1) - (A - 1) * c + sa), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - sa), (A + 1) + (A - 1) * c + sa, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - sa);
+    }
+    void highShelf (float f, float dB, float fs)
+    {
+        float A = std::pow (10.0f, dB / 40), w = 2 * kPi * clampf (f, 10, fs * 0.45f) / fs, c = std::cos (w), s = std::sin (w), al = s / 2 * std::sqrt (2.0f), sa = 2 * std::sqrt (A) * al;
+        setCoefs (A * ((A + 1) + (A - 1) * c + sa), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - sa), (A + 1) - (A - 1) * c + sa, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sa);
+    }
+};
+
 inline float softClip (float x) { return std::tanh (x); }
 } // namespace blok

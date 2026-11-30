@@ -8,6 +8,9 @@ Automat perkusyjny do post-punku i zimnej fali (VST3 + aplikacja bez DAW, Window
 - **MIDI do piano rolla**: przeciągnij rytm prosto do FL, zapisz jako .mid albo wyeksportuj całą bibliotekę. Nuty w standardzie GM (stopa 36, werbel 38, hi-hat 42/46…).
 - **Studio**: krótki delay w stylu Hannetta (AMS), ciemna płyta, taśma, redukcja bitów.
 
+## Blokowisko FX
+Osobna wtyczka efektowa do gitary, basu, syntezatora, bębnów i wokalu: kompresor, 6 wzmacniaczy z kolumną (Jazz Chorus, AC30, Twin, piec z PRL, bas lampowy, konsoleta), chorus / flanger / ensemble / wibrato, echo taśmowe w rytmie utworu, podwojenie (ADT), pokój / płyta / katedra, taśma. 19 presetów z wyrównaną głośnością.
+
 ## Pobieranie
 **[Najnowsze wydanie](../../releases/latest)** → `Blokowisko-Setup.exe`.
 

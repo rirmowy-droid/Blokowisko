@@ -59,3 +59,41 @@ target_link_libraries(Blokowisko
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# ------------------------------------------------------------------ Blokowisko FX
+juce_add_plugin(BlokowiskoFX
+    COMPANY_NAME                "Custom"
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            FALSE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD     FALSE
+    PLUGIN_MANUFACTURER_CODE    Cust
+    PLUGIN_CODE                 BlFx
+    FORMATS                     VST3 Standalone
+    VST3_CATEGORIES             Fx
+    PRODUCT_NAME                "Blokowisko FX"
+    BUNDLE_ID                   "com.custom.blokowiskofx")
+
+target_sources(BlokowiskoFX
+    PRIVATE
+        Source/FX/FxProcessor.cpp
+        Source/FX/FxEditor.cpp)
+
+target_include_directories(BlokowiskoFX PRIVATE Source)
+target_compile_definitions(BlokowiskoFX
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+if(MSVC)
+    target_compile_options(BlokowiskoFX PRIVATE /utf-8)
+endif()
+target_link_libraries(BlokowiskoFX
+    PRIVATE
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)

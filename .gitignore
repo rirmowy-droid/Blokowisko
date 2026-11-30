@@ -4,3 +4,5 @@ dist/
 test/out/
 test/dry/
 test/render
+test/fx/
+test/render_fx

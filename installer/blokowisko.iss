@@ -5,6 +5,7 @@
   #define AppVer "0.1.0"
 #endif
 #define Art "..\build\Blokowisko_artefacts\Release"
+#define ArtFx "..\build\BlokowiskoFX_artefacts\Release"
 
 [Setup]
 AppId={{4E2B8D61-3C7A-4F19-9B0E-6A5D2C8F1B47}
@@ -37,15 +38,19 @@ Name: "desktopicon"; Description: "Skrót na pulpicie do Blokowisko (bez DAW)"; 
 [Files]
 Source: "{#Art}\VST3\Blokowisko.vst3\*"; DestDir: "{commoncf64}\VST3\Blokowisko.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Art}\Standalone\Blokowisko.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ArtFx}\VST3\Blokowisko FX.vst3\*"; DestDir: "{commoncf64}\VST3\Blokowisko FX.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ArtFx}\Standalone\Blokowisko FX.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\Resources\MIDI\*.mid"; DestDir: "{userdocs}\Blokowisko MIDI"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Blokowisko (bez DAW)"; Filename: "{app}\Blokowisko.exe"
+Name: "{autoprograms}\Blokowisko FX (gitara bez DAW)"; Filename: "{app}\Blokowisko FX.exe"
 Name: "{autodesktop}\Blokowisko"; Filename: "{app}\Blokowisko.exe"; Tasks: desktopicon
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commoncf64}\VST3\Blokowisko.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Blokowisko FX.vst3"
 
 [Messages]
-polish.FinishedLabel=Zainstalowano Blokowisko (VST3), aplikację Blokowisko (bez DAW) w menu Start i rytmy MIDI w Dokumenty\Blokowisko MIDI. W programie muzycznym uruchom ponowne skanowanie wtyczek.
+polish.FinishedLabel=Zainstalowano Blokowisko i Blokowisko FX (VST3), aplikacje bez DAW w menu Start i rytmy MIDI w Dokumenty\Blokowisko MIDI. W programie muzycznym uruchom ponowne skanowanie wtyczek.
