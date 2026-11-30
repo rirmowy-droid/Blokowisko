@@ -105,7 +105,7 @@ SynthEditor::SynthEditor (SynthProcessor& p) : AudioProcessorEditor (p), proc (p
     combo ("octave", "Przesuwa akordy o oktawę.");
     combo ("layer", "Co gra syntezator, gdy działa sekwencer: akordy, bas albo oba naraz.");
     toggle ("sevenths", "Septymy", "Dodaje septymy: molowe akordy stają się m7, durowe maj7 (na V i VII – septymowe).");
-    toggle ("seq", "Sekwencer gra progresję", "Wyłącz, gdy grasz z piano rolla albo z klawiatury – wtedy syntezator reaguje tylko na nuty MIDI.");
+    toggle ("seq", "Sekwencer gra progresję", "Włączony: progresja gra sama, gdy FL gra albo nagrywa. Wyłączony (domyślnie): syntezator gra tylko nuty z piano rolla i klawiatury.");
 
     dragChords.text = pl ("CHWYĆ: AKORDY\ndo piano rolla");
     dragChords.makeFile = [this] { return proc.writeMidiToTemp (0); };
@@ -171,7 +171,7 @@ SynthEditor::SynthEditor (SynthProcessor& p) : AudioProcessorEditor (p), proc (p
     knob ("tape", "Taśma", "Nasycenie, przyciemnienie i lekkie falowanie taśmy.");
     knob ("volume", "Głośność", "Głośność wyjścia (na końcu działa ogranicznik).");
 
-    howTo.setText (pl ("1. Wybierz tonację i progresję.\n2. Kliknij GRAJ albo włącz odtwarzanie w FL – syntezator zagra akordy.\n3. Przeciągnij AKORDY i BAS do piano rolla.\n4. Gdy nuty idą już z piano rolla, wyłącz „Sekwencer gra progresję”."), juce::dontSendNotification);
+    howTo.setText (pl ("1. Wybierz tonację i progresję.\n2. Kliknij GRAJ, żeby posłuchać.\n3. Przeciągnij AKORDY i BAS do piano rolla.\n4. Żeby progresja grała sama razem z FL, włącz „Sekwencer gra progresję” (domyślnie wyłączony – syntezator gra wtedy tylko nuty z piano rolla)."), juce::dontSendNotification);
     setSize (1180, 732);
     updateHint();
     chordNames = proc.currentChordNames();

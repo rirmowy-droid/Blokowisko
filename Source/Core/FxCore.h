@@ -192,6 +192,7 @@ public:
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
         dcL.setLP (10, fs); dcR.setLP (10, fs);
         lastEra = -1; lastLowCut = -1;
+        protK = 1.0f - std::exp (-1.0f / (0.3f * fs)); protRise = 1.0f / (0.5f * fs); protGain = 1; ms2 = 0;
         reset();
     }
 
@@ -408,6 +409,11 @@ public:
             // 9) wyjscie + ochrona uszu
             l = dcL.hp (l) * outG; r = dcR.hp (r) * outG;
             if (! std::isfinite (l) || ! std::isfinite (r)) { reset(); l = r = 0; }
+            // ochrona uszu: wyjscie przez ~0,3 s przy pelnej skali = sprzezenie -> wycisz i zresetuj
+            ms2 += (0.5f * (l * l + r * r) - ms2) * protK;
+            if (ms2 > 0.64f) { reset(); ms2 = 0; protGain = 0; }
+            protGain = std::min (1.0f, protGain + protRise);
+            l *= protGain; r *= protGain;
             L[i] = 0.97f * std::tanh (l / 0.97f);
             R[i] = 0.97f * std::tanh (r / 0.97f);
         }
@@ -422,7 +428,7 @@ private:
     float env = 0, lfo = 0, vib = 0, fbL = 0, fbR = 0, echoCur = -1, wowPh = 0, flPh = 0, adt = 0;
     Biquad eHpL, eHpR, eLpL, eLpR, eLp2L, eLp2R, ePkL, ePkR, eShL, eShR;
     int lastEra = -1;
-    float width = 1, glue = 0, lastLowCut = -1;
+    float width = 1, glue = 0, lastLowCut = -1, ms2 = 0, protK = 0.0001f, protRise = 0.0001f, protGain = 1;
     Biquad inHpL, inHpR;
     OnePole sideLp;
 };

@@ -173,6 +173,7 @@ public:
         dcL.setLP (10, fs); dcR.setLP (10, fs);
         lastRoom = -1;
         monoStack.reserve (128);
+        protK = 1.0f - std::exp (-1.0f / (0.3f * fs)); protRise = 1.0f / (0.5f * fs); protGain = 1; ms2 = 0;
     }
 
     void noteOn (int n, float vel)
@@ -277,13 +278,19 @@ public:
             if (p.tape > 0.001f) { l = tapeL.lp (std::tanh (l * tapeK) * tapeN); r = tapeR.lp (std::tanh (r * tapeK) * tapeN); }
             l = dcL.hp (l) * p.volume; r = dcR.hp (r) * p.volume;
             if (! std::isfinite (l) || ! std::isfinite (r)) { panic(); chL.clear(); chR.clear(); echo.clear(); room.clear(); l = r = 0; }
+            // ochrona uszu: jesli wyjscie przez ~0,3 s stoi przy pelnej skali, wycisz i zresetuj
+            ms2 += (0.5f * (l * l + r * r) - ms2) * protK;
+            if (ms2 > 0.64f) { panic(); chL.clear(); chR.clear(); echo.clear(); room.clear(); ms2 = 0; protGain = 0; ++protTrips; }
+            protGain = std::min (1.0f, protGain + protRise);
+            l *= protGain; r *= protGain;
             L[i] = 0.97f * std::tanh (l / 0.97f);
             R[i] = 0.97f * std::tanh (r / 0.97f);
         }
     }
+    unsigned protTrips = 0;
 
 private:
-    float fs = 44100, lfoPh = 0, ensPh = 0, vibPh = 0, wowPh = 0;
+    float fs = 44100, lfoPh = 0, ensPh = 0, vibPh = 0, wowPh = 0, ms2 = 0, protK = 0.0001f, protRise = 0.0001f, protGain = 1;
     std::array<Voice, kVoices> voices;
     std::vector<int> monoStack;
     unsigned ageCounter = 0;

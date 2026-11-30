@@ -90,7 +90,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SynthProcessor::createLayout
     c ("octave", "Oktawa akordów", { "-1", "0", "+1" }, 1);
     b ("sevenths", "Septymy", false);
     c ("layer", "Sekwencer gra", { "Akordy", "Bas", "Akordy + bas" }, 0);
-    b ("seq", "Sekwencer", true);
+    b ("seq", "Sekwencer", false); // domyslnie wylaczony: syntezator gra tylko nuty MIDI, dopoki nie wlaczysz sekwencera
     b ("run", "Graj", false);
     f ("tempo", "Tempo (bez DAW)", Range (60, 200, 1), 120, [] (float v, int) { return juce::String (juce::roundToInt (v)) + " BPM"; });
     return { ps.begin(), ps.end() };
@@ -200,7 +200,8 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     }
     wasRunning = internal;
 
-    const bool seqOn = get ("seq") > 0.5f;
+    // GRAJ zawsze gra progresje; z transportem DAW tylko po wlaczeniu sekwencera
+    const bool seqOn = get ("seq") > 0.5f || internal;
     auto flushOffs = [&] (int off) { for (int i = 0; i < numOffs; ++i) add (off, 0, offs[(size_t) i].note, 0); numOffs = 0; };
 
     if (seqOn && playing)
