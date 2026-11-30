@@ -1,2 +1,2 @@
 // Wyrownanie glosnosci presetow w dB (generuje: test/render_fx --trims). Dolaczane wewnatrz namespace blokfx.
-inline const std::array<float, 37> kPresetTrims { -4.2f, -3.8f, -10.8f, -6.4f, -12.3f, -10.3f, -7.4f, 0.2f, -3.8f, -8.3f, -6.6f, -12.8f, -1.9f, -12.1f, -11.3f, -4.3f, -10.2f, -8.4f, -6.9f, -11.3f, -4.0f, -5.1f, -1.8f, -2.9f, -3.1f, -5.8f, -23.3f, -9.8f, -7.3f, -13.0f, -11.3f, -4.3f, -2.9f, -2.8f, -6.5f, -1.1f, -4.5f };
+inline const std::array<float, 37> kPresetTrims { -10.8f, -3.7f, -6.1f, -5.5f, -7.2f, -10.3f, -7.6f, 0.2f, -2.5f, -8.3f, -6.6f, -3.9f, -1.9f, -11.8f, -11.3f, -5.3f, -10.2f, -8.2f, -6.9f, -11.3f, -4.0f, -2.0f, -1.8f, -2.9f, -3.1f, -5.2f, -23.3f, -12.8f, -7.3f, -13.0f, -11.3f, -4.3f, -2.9f, -2.8f, -6.5f, -1.1f, -4.5f };
