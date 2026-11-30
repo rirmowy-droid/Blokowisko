@@ -35,7 +35,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
         for (int r = 0; r < blokfx::kNumRegions; ++r)
         {
             juce::PopupMenu sub;
-            for (int e = 0; e < 2; ++e)
+            for (int e = 0; e < 3; ++e)
             {
                 sub.addSectionHeader (pl (blokfx::eraName (e)));
                 for (size_t i = 0; i < ps.size(); ++i)
@@ -50,7 +50,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     presetBox.onChange = [this] { if (presetBox.getSelectedId() > 0) { proc.applyPreset (presetBox.getSelectedId() - 1); updateHint(); } };
     addAndMakeVisible (presetBox);
 
-    for (auto* b : { &oldBtn, &newBtn })
+    for (auto* b : { &oldBtn, &newBtn, &bandBtn })
     {
         b->setClickingTogglesState (false);
         b->setColour (juce::TextButton::buttonColourId, ui::cell);
@@ -58,7 +58,9 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
         addAndMakeVisible (*b);
     }
     oldBtn.setTooltip (pl ("Brzmienie lat 1978–85 (zmierzone na Joy Division, Kino, Madame): więcej dołu i prezencji, jaśniejsza góra, szerokie stereo, pełna dynamika."));
-    newBtn.setTooltip (pl ("Brzmienie revivalu 2010–26 (zmierzone na Molchat Doma, Lebanon Hanover): ciemniejsza góra, mniej subbasu, węższe stereo, głośniej i mocniej ściśnięte."));
+    newBtn.setTooltip (pl ("Revival DIY / darkwave (zmierzone na Molchat Doma i Lebanon Hanover): ciemna góra, mniej subbasu, wąskie stereo, głośno i mocno ściśnięte."));
+    bandBtn.setTooltip (pl ("Revival zespołowy (Fontaines D.C., IDLES, Interpol): pełne pasmo z odrobiną powietrza, delikatne klejenie 2:1. Na razie wg wskazówek mikserskich – bez pomiaru nagrań."));
+    bandBtn.onClick = [this] { setEra (2); };
     oldBtn.onClick = [this] { setEra (0); };
     newBtn.onClick = [this] { setEra (1); };
 
@@ -78,6 +80,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     knob ("bass", "Bas", "Dół wzmacniacza (120 Hz).");
     knob ("mid", "Środek", "Środek (800 Hz). Post-punk lubi raczej więcej środka niż mniej.");
     knob ("treble", "Góra", "Góra (3 kHz) – szkło i dzwonienie.");
+    knob ("lowcut", "Low cut", "Obcina dudnienie poniżej wybranej częstotliwości. Typowo: gitara 80–150 Hz, wokal 150–200 Hz, bas ok. 40 Hz.");
     // modulacja
     combo ("mod", "Chorus jak w JC-120, flanger (Electric Mistress), ensemble jak smyczki Solina albo wibrato.");
     knob ("modRate", "Tempo", "Szybkość modulacji.");
@@ -91,7 +94,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     knob ("echoTone", "Barwa", "Ciemne lub jasne powtórzenia.");
     knob ("echoMix", "Mix", "Głośność echa.");
     // przestrzen
-    combo ("room", "Pokój: sucha, bliska przestrzeń. Płyta: klasyczny pogłos studia. Katedra: długi ogon.");
+    combo ("room", "Pokój: sucha, bliska przestrzeń. Płyta: klasyczny pogłos studia. Katedra: długi ogon. Sprężyna: krótki, „ćwierkający” pogłos jak w lampowych Fenderach.");
     knob ("roomSize", "Rozmiar", "Rozmiar i długość przestrzeni.");
     knob ("roomMix", "Mix", "Ile przestrzeni słychać.");
     // wyjscie
@@ -148,7 +151,7 @@ void FxEditor::updateHint()
     if (i >= 0 && i < (int) ps.size())
     {
         const auto& x = ps[(size_t) i];
-        hint.setText (pl (blokfx::regionName (x.region)) + pl (" · ") + pl (x.era ? "modern" : "old school") + pl (" · ") + pl (x.source) + pl (" — ") + pl (x.hint), juce::dontSendNotification);
+        hint.setText (pl (blokfx::regionName (x.region)) + pl (" · ") + pl (blokfx::eraName (x.era)) + pl (" · ") + pl (x.source) + pl (" — ") + pl (x.hint), juce::dontSendNotification);
     }
     else hint.setText ({}, juce::dontSendNotification);
     lastPreset = proc.currentPreset;
@@ -162,6 +165,7 @@ void FxEditor::timerCallback()
         lastEra = era;
         oldBtn.setToggleState (era == 0, juce::dontSendNotification);
         newBtn.setToggleState (era == 1, juce::dontSendNotification);
+        bandBtn.setToggleState (era == 2, juce::dontSendNotification);
     }
     if (proc.currentPreset != lastPreset)
     {
@@ -187,8 +191,9 @@ void FxEditor::resized()
 {
     title.setBounds (16, 10, 230, 36);
     presetBox.setBounds (250, 14, 290, 28);
-    oldBtn.setBounds (550, 14, 104, 28);
-    newBtn.setBounds (656, 14, 90, 28);
+    oldBtn.setBounds (550, 14, 110, 28);
+    newBtn.setBounds (662, 14, 140, 28);
+    bandBtn.setBounds (804, 14, 180, 28);
     hint.setBounds (16, 48, 976, 22);
 
     panels.clear();
@@ -204,7 +209,7 @@ void FxEditor::resized()
     combos.at ("amp")->setBounds (22, 110, 300, 26);
     cab.setBounds (336, 110, 150, 26);
     int x = 22;
-    for (auto* id : { "comp", "drive", "bass", "mid", "treble" }) { place (id, x, 154); x += 94; }
+    for (auto* id : { "lowcut", "comp", "drive", "bass", "mid", "treble" }) { place (id, x, 154); x += 78; }
 
     panels.push_back ({ pl ("Modulacja"), { 508, 82, 268, 228 } });
     combos.at ("mod")->setBounds (522, 110, 240, 26);

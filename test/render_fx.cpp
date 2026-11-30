@@ -130,7 +130,7 @@ int main (int argc, char** argv)
         {
             auto src = source ("Gitara", sr, 3.0f);
             Chain c; c.prepare ((float) sr);
-            c.p = mk (a, 1, 1, 1, 1, 1, m, 10, 1, 1, 0, 1000, 1.05f, 1, 1, 1, 3, 1, 1, 1, 1, 12); c.p.era = (a + m) % 2;
+            c.p = mk (a, 1, 1, 1, 1, 1, m, 10, 1, 1, 0, 1000, 1.05f, 1, 1, 1, 3, 1, 1, 1, 1, 12); c.p.era = (a + m) % 3; c.p.roomType = (m % 2) ? 4 : 3; c.p.lowCut = 300;
             std::vector<float> L = src, R = src;
             for (size_t pos = 0; pos < L.size(); pos += 128) c.process (L.data() + pos, R.data() + pos, (int) std::min<size_t> (128, L.size() - pos), 0);
             for (float x : L) if (! std::isfinite (x) || std::fabs (x) > 0.98f) { printf ("PROBLEM amp %d mod %d: %f\n", a, m, x); break; }

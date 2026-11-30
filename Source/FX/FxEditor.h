@@ -36,7 +36,7 @@ private:
     juce::Label title, hint;
     juce::ComboBox presetBox;
     juce::ToggleButton cab { pl ("Kolumna") };
-    juce::TextButton oldBtn { "OLD SCHOOL" }, newBtn { "MODERN" };
+    juce::TextButton oldBtn { "OLD SCHOOL" }, newBtn { "MODERN CIEMNY" }, bandBtn { pl ("MODERN ZESPOŁOWY") };
     int lastEra = -1;
     void setEra (int e);
     std::unique_ptr<ButtonAtt> cabAtt;

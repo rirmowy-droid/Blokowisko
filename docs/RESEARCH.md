@@ -49,3 +49,14 @@ Analiza całych utworów: głośność RMS, crest (szczyt/RMS), rozrzut głośno
 - modern jest głośniejszy o ok. 5 dB i bardziej ściśnięty (crest ok. 12 dB vs 16–19 dB).
 
 Wniosek: pierwsza wersja przełącznika miała kierunek odwrotny (modern = szerzej i jaśniej). Krzywe Old school / Modern zostały przestawione według tych pomiarów. Próba jest mała (6 + 2 utwory) – kolejne nagrania modern poprawią dokładność.
+
+## Dokument „Współczesny post-punk – analiza brzmienia” (30.11.2026)
+Dokument z ogólnymi wskazówkami mikserskimi (bez pomiarów konkretnych nagrań – sam to zaznacza). Co z niego weszło:
+- **Trzecia epoka: „Modern zespołowy”** (Fontaines D.C., IDLES, Interpol): pełne pasmo, lekkie powietrze (+1,5 dB przy 12 kHz), klejenie 2:1 / 50 ms / 200 ms, ok. 2 dB. Oznaczone jako przybliżone.
+- **Low cut** na wejściu: gitara 120 Hz (modern) / 80 Hz (old school), wokal 160 Hz, bas 40 Hz.
+- **Pogłos sprężynowy** i **slapback 110 ms** w nowoczesnych presetach gitarowych.
+- Cięcie środka ~800 Hz w presetach „Mówiony post-punk” i „Stadionowy chłód”.
+
+Czego nie przyjęto i dlaczego:
+- Teza o „powietrzu na 12 kHz” i wysokim crest factorze w nowoczesnym post-punku kłóci się z pomiarami Molchat Doma i Lebanon Hanover (ciemna góra, crest ok. 12 dB). Dlatego modern jest podzielony na „ciemny” (zmierzony) i „zespołowy” (wg dokumentu).
+- Informacji o sprzęcie Twin Tribes (JX-3P, Poly-800, JC-120) nie udało się potwierdzić w źródłach – nie użyto ich w nazwach presetów.

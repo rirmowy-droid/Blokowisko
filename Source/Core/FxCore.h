@@ -4,6 +4,7 @@
 #pragma once
 #include "Dsp.h"
 #include <array>
+#include <string>
 
 namespace blokfx
 {
@@ -33,7 +34,7 @@ inline const AmpDef& amp (int i)
 }
 
 constexpr int kNumMods = 5;   // Wyl, Chorus, Flanger, Ensemble, Wibrato
-constexpr int kNumRooms = 4;  // Wyl, Pokoj, Plyta, Katedra
+constexpr int kNumRooms = 5;  // Wyl, Pokoj, Plyta, Katedra, Sprezyna
 constexpr int kNumSync = 7;   // ms, 1/16, 1/8, 1/8 kropka, 1/4, 1/4 kropka, 1/2
 inline float syncBeats (int s)
 {
@@ -54,7 +55,8 @@ struct FxParams
     int roomType = 1;
     float roomSize = 0.4f, roomMix = 0.2f;
     float doubler = 0.2f, tape = 0.15f, outDb = 0;
-    int era = 0; // 0 = old school (1978-85), 1 = modern (revival 2010-26)
+    int era = 0; // 0 = old school (1978-85), 1 = modern ciemny (DIY/darkwave), 2 = modern zespolowy
+    float lowCut = 20; // filtr dolnozaporowy na wejsciu [Hz]
 };
 
 // ---------------------------------------------------------------- wzmacniacz (jeden kanal)
@@ -130,8 +132,8 @@ public:
     void clear() { for (auto& x : d) x.clear(); preL.clear(); preR.clear(); }
     void update (int type, float size)
     {
-        static const float mul[kNumRooms] = { 1, 0.35f, 0.9f, 2.2f }, rt[kNumRooms] = { 1, 0.45f, 1.8f, 4.5f },
-                           damp[kNumRooms] = { 6000, 6000, 7500, 3500 }, pre[kNumRooms] = { 0, 4, 10, 25 };
+        static const float mul[kNumRooms] = { 1, 0.35f, 0.9f, 2.2f, 0.45f }, rt[kNumRooms] = { 1, 0.45f, 1.8f, 4.5f, 1.4f },
+                           damp[kNumRooms] = { 6000, 6000, 7500, 3500, 4500 }, pre[kNumRooms] = { 0, 4, 10, 25, 0 };
         const int t = std::clamp (type, 0, kNumRooms - 1);
         const float m = mul[t] * (0.6f + 0.8f * size), r = rt[t] * (0.5f + size);
         static const float base[4] = { 0.0297f, 0.0371f, 0.0411f, 0.0437f };
@@ -142,9 +144,18 @@ public:
             lp[i].setLP (damp[t], fs);
         }
         preMs = pre[t];
+        spring = (t == 4);
     }
     inline void tick (float inL, float inR, float& oL, float& oR)
     {
+        if (spring) // sprezyna: lancuch filtrow wszechprzepustowych daje charakterystyczne „cwierkniecie”
+        {
+            for (int k = 0; k < 10; ++k)
+            {
+                const float yl = -0.65f * inL + apL[k]; apL[k] = inL + 0.65f * yl; inL = yl;
+                const float yr = -0.65f * inR + apR[k]; apR[k] = inR + 0.65f * yr; inR = yr;
+            }
+        }
         preL.push (hpL.hp (inL)); preR.push (hpR.hp (inR));
         const float xl = preL.read (std::max (1.0f, preMs * 0.001f * fs)), xr = preR.read (std::max (1.0f, preMs * 0.001f * fs));
         float y[4];
@@ -157,7 +168,8 @@ public:
         oL = y[0] + y[2] * 0.6f; oR = y[1] + y[3] * 0.6f;
     }
 private:
-    float fs = 44100, len[4] { 100, 100, 100, 100 }, g[4] {}, preMs = 10;
+    float fs = 44100, len[4] { 100, 100, 100, 100 }, g[4] {}, preMs = 10, apL[10] {}, apR[10] {};
+    bool spring = false;
     DelayLine d[4], preL, preR;
     OnePole lp[4], hpL, hpR;
 };
@@ -179,7 +191,7 @@ public:
         echoHp.setLP (120, fs);
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
         dcL.setLP (10, fs); dcR.setLP (10, fs);
-        lastEra = -1;
+        lastEra = -1; lastLowCut = -1;
         reset();
     }
 
@@ -207,6 +219,16 @@ public:
             for (auto* b : { &eShL, &eShR })   b->highShelf (6000, 2.0f, fs);
             for (auto* b : { &eLpL, &eLpR })   b->lowpass (17000, 0.6f, fs);
             width = 1.25f;
+        }
+        else if (p.era == 2)
+        {
+            // modern zespolowy (Fontaines D.C., IDLES, Interpol): przyblizenie wg wskazowek mikserskich, NIE zmierzone
+            for (auto* b : { &eHpL, &eHpR })   b->highpass (32, 0.7f, fs);
+            for (auto* b : { &ePkL, &ePkR })   b->lowShelf (90, 1.0f, fs);
+            for (auto* b : { &eLp2L, &eLp2R }) b->peak (3000, 1.0f, 1.0f, fs);
+            for (auto* b : { &eShL, &eShR })   b->highShelf (12000, 1.5f, fs);
+            for (auto* b : { &eLpL, &eLpR })   b->lowpass (20000, 0.5f, fs);
+            width = 1.05f;
         }
         else
         {
@@ -244,11 +266,12 @@ public:
 
         const float lfoInc = clampf (p.modRate, 0.02f, 10.0f) / fs;
         updateEra();
+        if (p.lowCut != lastLowCut) { inHpL.highpass (p.lowCut, 0.7f, fs); inHpR.highpass (p.lowCut, 0.7f, fs); lastLowCut = p.lowCut; }
         const float eraN = 1.0f / std::tanh (1.15f);
-        const float glueAtt = std::exp (-1.0f / (0.01f * fs)), glueRel = std::exp (-1.0f / (0.2f * fs));
+        const float glueAtt = std::exp (-1.0f / (0.01f * fs)), glueRel = std::exp (-1.0f / (0.2f * fs)), glue2Att = std::exp (-1.0f / (0.05f * fs));
         for (int i = 0; i < n; ++i)
         {
-            float l = L[i], r = R[i];
+            float l = inHpL.tick (L[i]), r = inHpR.tick (R[i]);
 
             // 1) kompresor (polaczony stereo)
             if (p.comp > 0.001f)
@@ -365,12 +388,20 @@ public:
                 l = m + sOut; r = m - sOut;
             }
             if (p.era == 0) { l = std::tanh (l * 1.15f) * eraN; r = std::tanh (r * 1.15f) * eraN; }
-            else
+            else if (p.era == 1)
             {
-                // modern: glosniej i ciasniej (crest ok. 12 dB zamiast 16-19 dB)
+                // modern ciemny: glosniej i ciasniej (crest ok. 12 dB zamiast 16-19 dB)
                 const float a = 0.5f * std::fabs (l + r);
                 glue = a > glue ? glueAtt * glue + (1 - glueAtt) * a : glueRel * glue + (1 - glueRel) * a;
                 const float gr = (glue > 0.05f ? std::pow (glue / 0.05f, -0.667f) : 1.0f) * 1.6f; // 3:1, +4 dB
+                l *= gr; r *= gr;
+            }
+            else
+            {
+                // modern zespolowy: delikatne klejenie 2:1, atak 50 ms, powrot 200 ms, ok. 2 dB
+                const float a = 0.5f * std::fabs (l + r);
+                glue = a > glue ? glue2Att * glue + (1 - glue2Att) * a : glueRel * glue + (1 - glueRel) * a;
+                const float gr = (glue > 0.08f ? std::pow (glue / 0.08f, -0.5f) : 1.0f) * 1.26f;
                 l *= gr; r *= gr;
             }
 
@@ -391,7 +422,8 @@ private:
     float env = 0, lfo = 0, vib = 0, fbL = 0, fbR = 0, echoCur = -1, wowPh = 0, flPh = 0, adt = 0;
     Biquad eHpL, eHpR, eLpL, eLpR, eLp2L, eLp2R, ePkL, ePkR, eShL, eShR;
     int lastEra = -1;
-    float width = 1, glue = 0;
+    float width = 1, glue = 0, lastLowCut = -1;
+    Biquad inHpL, inHpR;
     OnePole sideLp;
 };
 
@@ -403,7 +435,7 @@ inline const char* regionName (int r)
     static const char* n[kNumRegions] = { "British", "American", "Europa Wschodnia" };
     return n[std::clamp (r, 0, kNumRegions - 1)];
 }
-inline const char* eraName (int e) { return e == 0 ? "Old school (1978–85)" : "Modern (2010–26)"; }
+inline const char* eraName (int e) { return e == 0 ? "Old school (1978–85)" : (e == 1 ? "Modern ciemny – DIY / darkwave" : "Modern zespołowy – jaśniejszy"); }
 
 struct Preset { const char* name; int region; int era; const char* source; const char* hint; FxParams p; };
 
@@ -507,7 +539,21 @@ inline std::vector<Preset> makePresets()
     { "Bębny z blokowiska", EE, NEW, "Bębny", "Automat w pokoju, podwojony i lekko na taśmie (Ploho, Molchat Doma).",
       mk (5, .3f, 0, 0, 0, .4f,       0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .4f, .25f, .3f, .2f) },
     };
-    for (auto& x : v) x.p.era = x.era;
+    // modern zespolowy, sprezyna i slapback wg wskazowek dla wspolczesnego post-punku (przyblizone)
+    auto ov = [&v] (const char* name, auto fn) { for (auto& x : v) if (std::string (x.name) == name) fn (x); };
+    ov ("Mówiony post-punk", [] (Preset& x) { x.era = 2; x.p.mid = -.2f; x.p.treble = .4f; x.p.echoSync = 0; x.p.echoMs = 110; x.p.echoFb = .1f; x.p.echoMix = .12f; x.p.roomType = 4; x.p.roomSize = .4f; x.p.roomMix = .15f; });
+    ov ("Dublińska ściana", [] (Preset& x) { x.era = 2; x.p.roomType = 4; x.p.roomSize = .5f; x.p.roomMix = .25f; });
+    ov ("Stadionowy chłód", [] (Preset& x) { x.era = 2; x.p.mid = -.3f; });
+    ov ("Bas w przesterze", [] (Preset& x) { x.era = 2; });
+    ov ("Głos z megafonu", [] (Preset& x) { x.era = 2; });
+    ov ("Nowojorski chłód", [] (Preset& x) { x.era = 2; x.p.roomType = 4; x.p.roomSize = .5f; x.p.roomMix = .3f; });
+    ov ("Detroit", [] (Preset& x) { x.era = 2; });
+    for (auto& x : v)
+    {
+        x.p.era = x.era;
+        const std::string src = x.source;
+        x.p.lowCut = src == "Gitara" ? (x.era == 0 ? 80.0f : 120.0f) : src == "Bas" ? 40.0f : src == "Wokal" ? 160.0f : src == "Bębny" ? 30.0f : 50.0f;
+    }
     return v;
 }
 
