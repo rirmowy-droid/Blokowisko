@@ -54,6 +54,7 @@ struct FxParams
     int roomType = 1;
     float roomSize = 0.4f, roomMix = 0.2f;
     float doubler = 0.2f, tape = 0.15f, outDb = 0;
+    int era = 0; // 0 = old school (1978-85), 1 = modern (revival 2010-26)
 };
 
 // ---------------------------------------------------------------- wzmacniacz (jeden kanal)
@@ -178,6 +179,7 @@ public:
         echoHp.setLP (120, fs);
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
         dcL.setLP (10, fs); dcR.setLP (10, fs);
+        lastEra = -1;
         reset();
     }
 
@@ -185,7 +187,32 @@ public:
     {
         modL.clear(); modR.clear(); echo.clear(); dblA.clear(); dblB.clear(); room.clear();
         ampL.reset(); ampR.reset();
-        env = 0; echoCur = -1; fbL = fbR = 0;
+        env = 0; echoCur = -1; fbL = fbR = 0; glue = 0;
+        for (auto* b : { &eHpL, &eHpR, &eLpL, &eLpR, &eLp2L, &eLp2R, &ePkL, &ePkR, &eShL, &eShR }) b->reset();
+    }
+
+    void updateEra()
+    {
+        if (p.era == lastEra) return;
+        lastEra = p.era;
+        if (p.era == 0) // old school: waskie pasmo, wezsze stereo, wiecej srodka
+        {
+            for (auto* b : { &eHpL, &eHpR }) b->highpass (55, 0.7f, fs);
+            for (auto* b : { &eLpL, &eLpR }) b->lowpass (10500, 0.7f, fs);
+            for (auto* b : { &eLp2L, &eLp2R }) b->lowpass (13000, 0.6f, fs);
+            for (auto* b : { &ePkL, &ePkR }) b->peak (1200, 0.8f, 1.5f, fs);
+            for (auto* b : { &eShL, &eShR }) b->highShelf (9000, 0.0f, fs);
+            width = 0.7f;
+        }
+        else // modern: pelne pasmo, powietrze, szeroko, sklejone
+        {
+            for (auto* b : { &eHpL, &eHpR }) b->highpass (30, 0.7f, fs);
+            for (auto* b : { &eLpL, &eLpR }) b->lowpass (20000, 0.5f, fs);
+            for (auto* b : { &eLp2L, &eLp2R }) b->lowpass (20000, 0.5f, fs);
+            for (auto* b : { &ePkL, &ePkR }) b->lowShelf (90, 1.0f, fs);
+            for (auto* b : { &eShL, &eShR }) b->highShelf (9000, 2.0f, fs);
+            width = 1.3f;
+        }
     }
 
     void process (float* L, float* R, int n, double hostBpm)
@@ -211,6 +238,9 @@ public:
         const float fb = clampf (p.echoFb, 0, 1.05f);
 
         const float lfoInc = clampf (p.modRate, 0.02f, 10.0f) / fs;
+        updateEra();
+        const float eraN = 1.0f / std::tanh (1.3f);
+        const float glueAtt = std::exp (-1.0f / (0.01f * fs)), glueRel = std::exp (-1.0f / (0.2f * fs));
         for (int i = 0; i < n; ++i)
         {
             float l = L[i], r = R[i];
@@ -319,7 +349,23 @@ public:
                 r = tapeR.lp (std::tanh (r * tapeK) * tapeN);
             }
 
-            // 8) wyjscie + ochrona uszu
+            // 8) epoka: old school albo modern
+            l = eShL.tick (ePkL.tick (eLp2L.tick (eLpL.tick (eHpL.tick (l)))));
+            r = eShR.tick (ePkR.tick (eLp2R.tick (eLpR.tick (eHpR.tick (r)))));
+            {
+                const float m = 0.5f * (l + r), sd = 0.5f * (l - r) * width;
+                l = m + sd; r = m - sd;
+            }
+            if (p.era == 0) { l = std::tanh (l * 1.3f) * eraN; r = std::tanh (r * 1.3f) * eraN; }
+            else
+            {
+                const float a = 0.5f * std::fabs (l + r);
+                glue = a > glue ? glueAtt * glue + (1 - glueAtt) * a : glueRel * glue + (1 - glueRel) * a;
+                const float gr = (glue > 0.2f ? std::pow (glue / 0.2f, -0.5f) : 1.0f) * 1.26f; // 2:1, +2 dB
+                l *= gr; r *= gr;
+            }
+
+            // 9) wyjscie + ochrona uszu
             l = dcL.hp (l) * outG; r = dcR.hp (r) * outG;
             if (! std::isfinite (l) || ! std::isfinite (r)) { reset(); l = r = 0; }
             L[i] = 0.97f * std::tanh (l / 0.97f);
@@ -334,10 +380,22 @@ private:
     Room room;
     OnePole echoLp, echoHp, tapeL, tapeR, dcL, dcR;
     float env = 0, lfo = 0, vib = 0, fbL = 0, fbR = 0, echoCur = -1, wowPh = 0, flPh = 0, adt = 0;
+    Biquad eHpL, eHpR, eLpL, eLpR, eLp2L, eLp2R, ePkL, ePkR, eShL, eShR;
+    int lastEra = -1;
+    float width = 1, glue = 0;
 };
 
 // ---------------------------------------------------------------- presety
-struct Preset { const char* name; const char* category; const char* hint; FxParams p; };
+// Region (British / American / Europa Wschodnia) x epoka (old school / modern) x zrodlo.
+constexpr int kNumRegions = 3;
+inline const char* regionName (int r)
+{
+    static const char* n[kNumRegions] = { "British", "American", "Europa Wschodnia" };
+    return n[std::clamp (r, 0, kNumRegions - 1)];
+}
+inline const char* eraName (int e) { return e == 0 ? "Old school (1978–85)" : "Modern (2010–26)"; }
+
+struct Preset { const char* name; int region; int era; const char* source; const char* hint; FxParams p; };
 
 inline FxParams mk (int amp, float drive, float bass, float mid, float treble, float comp,
                     int mod, float rate, float depth, float mmix,
@@ -352,48 +410,106 @@ inline FxParams mk (int amp, float drive, float bass, float mid, float treble, f
     return p;
 }
 
+enum { UK = 0, US = 1, EE = 2, OLD = 0, NEW = 1 };
+// wzmacniacze: 0 Jazz Chorus, 1 AC30, 2 Twin, 3 piec z PRL, 4 bas lampowy, 5 konsoleta
+// modulacja: 0 wyl, 1 chorus, 2 flanger, 3 ensemble, 4 wibrato | echo: 0 ms, 2 = 1/8, 3 = 1/8., 4 = 1/4 | przestrzen: 1 pokoj, 2 plyta, 3 katedra
+inline std::vector<Preset> makePresets()
+{
+    std::vector<Preset> v = {
+    // ============================================================ BRITISH / OLD SCHOOL
+    { "Atmosfera Hannetta", UK, OLD, "Gitara", "Sucha gitara rozsunięta podwojeniem, płyta i odległe echo (Joy Division).",
+      mk (2, .25f, 0, -.2f, .1f, 0,   0, .5f, .5f, 0,     0, 380, .35f, .15f, .4f, .18f, 2, .6f, .35f, .6f, .25f) },
+    { "Las o północy", UK, OLD, "Gitara", "Powolny flanger i ćwierćnutowe echo (The Cure, „Seventeen Seconds”).",
+      mk (0, .1f, 0, 0, .2f, 0,       2, .15f, .7f, .55f, 4, 400, .3f, .1f, .5f, .22f,  2, .5f, .25f, .1f, .1f) },
+    { "Funk z fabryki", UK, OLD, "Gitara", "Sucho, ostro, ściśnięte – rytmiczne szarpanie (Gang of Four).",
+      mk (0, .3f, -.2f, .2f, .4f, .5f, 0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .2f, .1f, 0, .1f) },
+    { "Metalowe pudło", UK, OLD, "Gitara", "Cienka, metaliczna góra z lekkim flangerem (PiL, „Metal Box”).",
+      mk (0, .25f, -.3f, -.1f, .7f, .2f, 2, .3f, .4f, .35f, 2, 300, .2f, .1f, .6f, .12f,  2, .5f, .2f, .3f, .1f) },
+    { "Zimny dzwon", UK, OLD, "Gitara", "Jasny, dzwoniący AC30 i taśmowe echo z falowaniem (Bauhaus, Siouxsie).",
+      mk (1, .35f, 0, 0, .25f, 0,     0, .5f, .5f, 0,     3, 350, .4f, .35f, .5f, .25f,  1, .5f, .2f, 0, .2f) },
+    { "Bas melodyczny", UK, OLD, "Bas", "Wysoko grany bas z lekkim przesterem i chorusem – prowadzi melodię (Peter Hook).",
+      mk (4, .45f, -.2f, .3f, .4f, .4f, 1, .5f, .4f, .4f,  2, 300, 0, 0, .5f, 0,          1, .3f, .1f, 0, .15f) },
+    { "Bas z chorusem", UK, OLD, "Bas", "Okrągły bas z szerokim chorusem i odrobiną płyty (The Cure).",
+      mk (4, .2f, .1f, 0, .2f, .3f,   1, .7f, .6f, .6f,   2, 300, 0, 0, .5f, 0,          2, .4f, .15f, 0, .15f) },
+    { "Smyczki Solina", UK, OLD, "Syntezator", "Ensemble jak w ARP Solina / Omni – płaszcz smyczków na „Closer”.",
+      mk (5, .05f, 0, 0, 0, 0,        3, .7f, .7f, .9f,   2, 300, 0, 0, .5f, 0,          2, .7f, .35f, .2f, .1f) },
+    { "Hannett na bębnach", UK, OLD, "Bębny", "Szerokie, „cyfrowe” bębny: podwojenie, krótkie odbicie i płyta.",
+      mk (5, .1f, 0, 0, 0, .3f,       0, .5f, .5f, 0,     0, 60, .2f, 0, .5f, .15f,     2, .4f, .25f, .5f, .2f) },
+    { "Baryton w katedrze", UK, OLD, "Wokal", "Niski głos w długim pogłosie z lekkim podwojeniem (Ian Curtis).",
+      mk (5, .1f, 0, 0, .1f, .4f,     0, .5f, .5f, 0,     4, 400, .3f, .1f, .5f, .15f,   3, .6f, .3f, .2f, .1f) },
+    // ============================================================ BRITISH / MODERN
+    { "Mówiony post-punk", UK, NEW, "Gitara", "Twarda, sucha gitara pod melorecytację (Shame, Squid, black midi).",
+      mk (2, .45f, 0, .3f, .3f, .3f,  0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .4f, .15f, 0, .1f) },
+    { "Dublińska ściana", UK, NEW, "Gitara", "Rozkręcony AC30, katedra i szerokie podwojenie (Fontaines D.C.).",
+      mk (1, .6f, 0, .2f, .1f, 0,     0, .5f, .5f, 0,     4, 400, .3f, .1f, .45f, .15f,  3, .5f, .25f, .4f, .1f) },
+    { "Stadionowy chłód", UK, NEW, "Gitara", "Czysta gitara, chorus i kropkowane echo w dużej płycie (Editors, White Lies).",
+      mk (0, .15f, 0, 0, .3f, 0,      1, .5f, .4f, .4f,   3, 350, .35f, .1f, .55f, .25f, 2, .7f, .3f, .5f, .05f) },
+    { "Bas w przesterze", UK, NEW, "Bas", "Gruby, przesterowany bas na przodzie miksu (IDLES).",
+      mk (4, .8f, 0, .4f, .2f, .5f,   0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .2f, .1f, 0, .1f) },
+    { "Głos z megafonu", UK, NEW, "Wokal", "Wokal przez mały piec – wąsko, z pazurem i krótkim echem.",
+      mk (1, .3f, -.6f, .2f, -.2f, .3f, 0, .5f, .5f, 0,    2, 300, .2f, 0, .5f, .15f,     1, .3f, .15f, 0, .1f) },
+    // ============================================================ AMERICAN / OLD SCHOOL
+    { "Gitary splecione", US, OLD, "Gitara", "Dwie czyste gitary w rozmowie, bez upiększeń (Television, „Marquee Moon”).",
+      mk (2, .2f, -.1f, .1f, .35f, 0, 0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .4f, .15f, .2f, .1f) },
+    { "Ostinato z Nowego Jorku", US, OLD, "Gitara", "Ściśnięte, jasne funkowe ostinato (Talking Heads, „Remain in Light”).",
+      mk (0, .1f, -.1f, 0, .4f, .6f,  0, .5f, .5f, 0,     1, 300, .1f, 0, .6f, .1f,      1, .2f, .1f, 0, .1f) },
+    { "Pęknięty Fender", US, OLD, "Gitara", "Rozkręcony Twin i taśmowa pętla z bliska (Mission of Burma, Wipers).",
+      mk (2, .7f, 0, .2f, .1f, 0,     0, .5f, .5f, 0,     0, 120, .2f, .3f, .4f, .15f,   1, .4f, .2f, 0, .2f) },
+    { "Oscylator z Ohio", US, OLD, "Syntezator", "Piszczący oscylator w taśmowe echo (Pere Ubu, Devo).",
+      mk (5, .5f, 0, .3f, 0, 0,       0, .5f, .5f, 0,     0, 180, .45f, .6f, .45f, .3f,  1, .3f, .15f, 0, .3f) },
+    { "Bas DI na taśmę", US, OLD, "Bas", "Bas prosto w stół i na taśmę – ciasny i równy.",
+      mk (5, .3f, .2f, 0, 0, .5f,     0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          0, .3f, 0, 0, .5f) },
+    { "Bębny w piwnicy", US, OLD, "Bębny", "Ściśnięty automat w małym pokoju i na taśmie (Suicide).",
+      mk (5, .25f, 0, 0, 0, .5f,      0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .5f, .3f, 0, .35f) },
+    // ============================================================ AMERICAN / MODERN
+    { "Nowojorski chłód", US, NEW, "Gitara", "Czysta, lekko pchnięta gitara z echem i płytą (Interpol).",
+      mk (0, .3f, 0, .2f, .2f, .2f,   0, .5f, .5f, 0,     2, 300, .3f, .05f, .5f, .18f,  2, .5f, .25f, .3f, .05f) },
+    { "Detroit", US, NEW, "Gitara", "Brudny Twin w dużej sali, ciężko i szeroko (Protomartyr).",
+      mk (2, .5f, .1f, 0, 0, 0,       0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          3, .4f, .2f, .3f, .1f) },
+    { "Darkwave z garażu", US, NEW, "Syntezator", "Syntezator z chorusem, kropkowane echo i katedra (Boy Harsher).",
+      mk (5, .3f, 0, 0, 0, 0,         1, .3f, .6f, .5f,   3, 350, .4f, .1f, .45f, .3f,   3, .7f, .35f, .2f, .1f) },
+    { "Gotycki shoegaze", US, NEW, "Gitara", "Gęsty chorus, długie echo i ogromna katedra (Drab Majesty).",
+      mk (0, .15f, 0, 0, .2f, 0,      1, .3f, .9f, .9f,   4, 400, .5f, .15f, .4f, .35f,  3, .9f, .45f, .4f, .05f) },
+    // ============================================================ EUROPA WSCHODNIA / OLD SCHOOL
+    { "Kasparian", EE, OLD, "Gitara", "Gęsty chorus i echo na kropkowaną ósemkę – melodyjne solówki (Kino).",
+      mk (0, .1f, 0, 0, .25f, .2f,    1, .9f, .6f, .7f,   3, 350, .35f, .15f, .55f, .28f, 2, .55f, .3f, .3f, .1f) },
+    { "Brud z PRL", EE, OLD, "Gitara", "Rozkręcony piec bez upiększeń, mały pokój (Siekiera, Dezerter).",
+      mk (3, .7f, 0, .3f, .1f, 0,     0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .3f, .15f, 0, .3f) },
+    { "Nowe sytuacje", EE, OLD, "Gitara", "Krótkie, ostre akordy z kompresją i ósemkowym echem (Republika).",
+      mk (0, .25f, 0, .3f, .2f, .3f,  0, .5f, .5f, 0,     2, 300, .2f, .1f, .5f, .12f,   1, .3f, .15f, 0, .15f) },
+    { "Polivoks przez echo", EE, OLD, "Syntezator", "Ostry radziecki syntezator w taśmowe echo z falowaniem.",
+      mk (5, .4f, 0, .2f, 0, 0,       0, .5f, .5f, 0,     3, 350, .55f, .5f, .45f, .35f, 3, .5f, .25f, 0, .3f) },
+    { "Bas z magnetofonu", EE, OLD, "Bas", "Bas nagrany w domu na „Majaka”: ciemny, ściśnięty, z taśmą.",
+      mk (4, .4f, .2f, 0, -.3f, .4f,  0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .3f, .1f, 0, .6f) },
+    { "Głos z Rock-Klubu", EE, OLD, "Wokal", "Wokal z taśmowym echem i płytą jak z leningradzkich nagrań.",
+      mk (5, .1f, 0, 0, 0, .5f,       0, .5f, .5f, 0,     2, 300, .25f, .4f, .5f, .2f,   2, .5f, .25f, 0, .3f) },
+    // ============================================================ EUROPA WSCHODNIA / MODERN
+    { "Doomer", EE, NEW, "Gitara", "Szeroki, falujący chorus, katedra i taśma (Molchat Doma).",
+      mk (0, .2f, 0, 0, .2f, 0,       1, .4f, .8f, .8f,   4, 400, .3f, .25f, .45f, .2f,  3, .4f, .22f, .2f, .3f) },
+    { "Szkło z bloku", EE, NEW, "Gitara", "Czysty tranzystor z chorusem i krótkim echem (Ploho, Buerak).",
+      mk (0, .15f, -.1f, 0, .3f, 0,   1, .6f, .5f, .6f,   2, 350, .25f, .2f, .5f, .2f,   1, .4f, .2f, .2f, .15f) },
+    { "Władywostok", EE, NEW, "Gitara", "Jasna, delikatna gitara z lekkim chorusem (Motorama).",
+      mk (0, .1f, 0, 0, .4f, 0,       1, .8f, .3f, .4f,   2, 300, .2f, .1f, .55f, .15f,  2, .4f, .2f, .1f, .1f) },
+    { "Bas z Mińska", EE, NEW, "Bas", "Bas z głębokim chorusem, prowadzi melodię (Molchat Doma).",
+      mk (4, .3f, 0, .1f, .2f, .3f,   1, .6f, .7f, .7f,   2, 300, 0, 0, .5f, 0,          2, .3f, .15f, 0, .15f) },
+    { "Ściana pogłosu", EE, NEW, "Syntezator", "Wszystko w przestrzeń: ensemble, długie echo i katedra.",
+      mk (5, 0, 0, 0, 0, 0,           3, .3f, .5f, .5f,   4, 400, .5f, .2f, .4f, .3f,    3, .9f, .5f, .2f, .15f) },
+    { "Bębny z blokowiska", EE, NEW, "Bębny", "Automat w pokoju, podwojony i lekko na taśmie (Ploho, Molchat Doma).",
+      mk (5, .3f, 0, 0, 0, .4f,       0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .4f, .25f, .3f, .2f) },
+    };
+    for (auto& x : v) x.p.era = x.era;
+    return v;
+}
+
+#include "FxTrims.h"
+
 inline const std::vector<Preset>& presets()
 {
-    static const std::vector<Preset> v = {
-        { "Szkło z bloku", "Gitara", "Czysty tranzystor z chorusem i krótkim echem. Punkt wyjścia do zimnej fali.",
-          mk (0, .15f, -.1f, 0, .3f, 0, 1, .6f, .5f, .6f, 2, 350, .25f, .2f, .5f, .2f, 1, .4f, .2f, .2f, .15f, -0.4f) },
-        { "Atmosfera Hannetta", "Gitara", "Sucha gitara rozsunięta podwojeniem, płyta i odległe echo (Joy Division).",
-          mk (2, .25f, 0, -.2f, .1f, 0, 0, .5f, .5f, 0, 0, 380, .35f, .15f, .4f, .18f, 2, .6f, .35f, .6f, .25f, -0.3f) },
-        { "Las o północy", "Gitara", "Flanger w zwolnionym tempie i ćwierćnutowe echo (The Cure, „Seventeen Seconds”).",
-          mk (0, .1f, 0, 0, .2f, 0, 2, .15f, .7f, .55f, 4, 400, .3f, .1f, .5f, .22f, 2, .5f, .25f, .1f, .1f, -0.1f) },
-        { "Zimny dzwon", "Gitara", "Jasny, dzwoniący AC30 i taśmowe echo z falowaniem.",
-          mk (1, .35f, 0, 0, .25f, 0, 0, .5f, .5f, 0, 3, 350, .4f, .35f, .5f, .25f, 1, .5f, .2f, 0, .2f, -8.3f) },
-        { "Kasparian", "Gitara", "Gęsty chorus i echo na kropkowaną ósemkę – melodyjne solówki w stylu Kino.",
-          mk (0, .1f, 0, 0, .25f, .2f, 1, .9f, .6f, .7f, 3, 350, .35f, .15f, .55f, .28f, 2, .55f, .3f, .3f, .1f, -2.1f) },
-        { "Doomer", "Gitara", "Szeroki, falujący chorus, katedra i taśma (Molchat Doma).",
-          mk (0, .2f, 0, 0, .2f, 0, 1, .4f, .8f, .8f, 4, 400, .3f, .25f, .45f, .2f, 3, .4f, .22f, .2f, .3f, -1.7f) },
-        { "Brud z PRL", "Gitara", "Rozkręcony piec bez upiększeń, mały pokój (Siekiera, Dezerter).",
-          mk (3, .7f, 0, .3f, .1f, 0, 0, .5f, .5f, 0, 2, 300, 0, 0, .5f, 0, 1, .3f, .15f, 0, .3f, -20.6f) },
-        { "Funk z fabryki", "Gitara", "Sucho, ostro, ściśnięte – rytmiczne szarpanie (Gang of Four).",
-          mk (0, .3f, -.2f, .2f, .4f, .5f, 0, .5f, .5f, 0, 2, 300, 0, 0, .5f, 0, 1, .2f, .1f, 0, .1f, -6.8f) },
-        { "Bas melodyczny", "Bas", "Wysoko grany bas z lekkim przesterem i chorusem – prowadzi melodię (Peter Hook).",
-          mk (4, .45f, -.2f, .3f, .4f, .4f, 1, .5f, .4f, .4f, 2, 300, 0, 0, .5f, 0, 1, .3f, .1f, 0, .15f, -6.3f) },
-        { "Bas z chorusem", "Bas", "Okrągły bas z szerokim chorusem i odrobiną płyty (The Cure, Motorama).",
-          mk (4, .2f, .1f, 0, .2f, .3f, 1, .7f, .6f, .6f, 2, 300, 0, 0, .5f, 0, 2, .4f, .15f, 0, .15f, -3.5f) },
-        { "Bas DI na taśmę", "Bas", "Bas prosto w stół i na taśmę – ciasny i równy.",
-          mk (5, .3f, .2f, 0, 0, .5f, 0, .5f, .5f, 0, 2, 300, 0, 0, .5f, 0, 0, .3f, 0, 0, .5f, -7.8f) },
-        { "Smyczki Solina", "Syntezator", "Ensemble jak w ARP Solina / Omni – płaszcz smyczków na „Closer”.",
-          mk (5, .05f, 0, 0, 0, 0, 3, .7f, .7f, .9f, 2, 300, 0, 0, .5f, 0, 2, .7f, .35f, .2f, .1f, 3.1f) },
-        { "Polivoks przez echo", "Syntezator", "Ostry syntezator w taśmowe echo z falowaniem i katedrą.",
-          mk (5, .4f, 0, .2f, 0, 0, 0, .5f, .5f, 0, 3, 350, .55f, .5f, .45f, .35f, 3, .5f, .25f, 0, .3f, -4.6f) },
-        { "Ściana pogłosu", "Syntezator", "Wszystko w przestrzeń: ensemble, długie echo i katedra.",
-          mk (5, 0, 0, 0, 0, 0, 3, .3f, .5f, .5f, 4, 400, .5f, .2f, .4f, .3f, 3, .9f, .5f, .2f, .15f, 1.3f) },
-        { "Bębny w piwnicy", "Bębny", "Ściśnięty automat w małym pokoju i na taśmie.",
-          mk (5, .25f, 0, 0, 0, .5f, 0, .5f, .5f, 0, 2, 300, 0, 0, .5f, 0, 1, .5f, .3f, 0, .35f, -3.3f) },
-        { "Hannett na bębnach", "Bębny", "Szerokie, „cyfrowe” bębny: podwojenie, krótkie odbicie i płyta.",
-          mk (5, .1f, 0, 0, 0, .3f, 0, .5f, .5f, 0, 0, 60, .2f, 0, .5f, .15f, 2, .4f, .25f, .5f, .2f, -3.4f) },
-        { "Głos z megafonu", "Wokal", "Wokal przez mały piec – wąsko, z pazurem i krótkim echem.",
-          mk (1, .3f, -.6f, .2f, -.2f, .3f, 0, .5f, .5f, 0, 2, 300, .2f, 0, .5f, .15f, 1, .3f, .15f, 0, .1f, -9.3f) },
-        { "Baryton w katedrze", "Wokal", "Niski głos w długim pogłosie z lekkim podwojeniem (Ian Curtis, Kino).",
-          mk (5, .1f, 0, 0, .1f, .4f, 0, .5f, .5f, 0, 4, 400, .3f, .1f, .5f, .15f, 3, .6f, .3f, .2f, .1f, -4.7f) },
-        { "Czysto", "Inne", "Wszystkie efekty wyłączone – sama konsoleta.",
-          mk (5, 0, 0, 0, 0, 0, 0, .5f, .5f, 0, 2, 300, 0, 0, .5f, 0, 0, .4f, 0, 0, 0, 2.6f) },
-    };
+    static const std::vector<Preset> v = [] {
+        auto w = makePresets();
+        for (size_t i = 0; i < w.size() && i < kPresetTrims.size(); ++i) w[i].p.outDb = kPresetTrims[i];
+        return w;
+    }();
     return v;
 }
 } // namespace blokfx

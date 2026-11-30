@@ -29,21 +29,43 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     title.setFont (juce::FontOptions (26.0f, juce::Font::bold));
     addAndMakeVisible (title);
 
-    const auto& ps = blokfx::presets();
-    std::string cat;
-    for (size_t i = 0; i < ps.size(); ++i)
     {
-        if (ps[i].category != std::string (cat)) { cat = ps[i].category; presetBox.addSectionHeading (pl (cat)); }
-        presetBox.addItem (pl (ps[i].name), (int) i + 1);
+        const auto& ps = blokfx::presets();
+        auto* root = presetBox.getRootMenu();
+        for (int r = 0; r < blokfx::kNumRegions; ++r)
+        {
+            juce::PopupMenu sub;
+            for (int e = 0; e < 2; ++e)
+            {
+                sub.addSectionHeader (pl (blokfx::eraName (e)));
+                for (size_t i = 0; i < ps.size(); ++i)
+                    if (ps[i].region == r && ps[i].era == e)
+                        sub.addItem ((int) i + 1, pl (ps[i].source) + ": " + pl (ps[i].name));
+            }
+            root->addSubMenu (pl (blokfx::regionName (r)), sub);
+        }
     }
     presetBox.setTextWhenNothingSelected (pl ("Twoje ustawienie"));
     presetBox.setSelectedId (proc.currentPreset + 1, juce::dontSendNotification);
     presetBox.onChange = [this] { if (presetBox.getSelectedId() > 0) { proc.applyPreset (presetBox.getSelectedId() - 1); updateHint(); } };
     addAndMakeVisible (presetBox);
 
+    for (auto* b : { &oldBtn, &newBtn })
+    {
+        b->setClickingTogglesState (false);
+        b->setColour (juce::TextButton::buttonColourId, ui::cell);
+        b->setColour (juce::TextButton::buttonOnColourId, ui::rust);
+        addAndMakeVisible (*b);
+    }
+    oldBtn.setTooltip (pl ("Brzmienie lat 1978–85: węższe pasmo i stereo, więcej środka, nasycenie taśmy i konsolety."));
+    newBtn.setTooltip (pl ("Brzmienie revivalu 2010–26: pełne pasmo, powietrze na górze, szerokie stereo i sklejenie kompresorem."));
+    oldBtn.onClick = [this] { setEra (0); };
+    newBtn.onClick = [this] { setEra (1); };
+
     hint.setFont (juce::FontOptions (13.0f));
     hint.setColour (juce::Label::textColourId, ui::dim);
     hint.setJustificationType (juce::Justification::centredLeft);
+    hint.setMinimumHorizontalScale (0.7f);
     addAndMakeVisible (hint);
 
     // wzmacniacz
@@ -77,9 +99,10 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     knob ("tape", "Taśma", "Nasycenie i przyciemnienie magnetofonu na całości.");
     knob ("out", "Głośność", "Głośność wyjścia. Na końcu działa ogranicznik, który chroni uszy.");
 
-    setSize (1000, 540);
+    setSize (1000, 564);
     updateHint();
-    startTimerHz (8);
+    startTimerHz (10);
+    timerCallback();
 }
 
 FxEditor::~FxEditor() { setLookAndFeel (nullptr); }
@@ -113,16 +136,33 @@ juce::ComboBox* FxEditor::combo (const char* id, const char* tip)
     return raw;
 }
 
+void FxEditor::setEra (int e)
+{
+    if (auto* q = proc.apvts.getParameter ("era")) q->setValueNotifyingHost (q->convertTo0to1 ((float) e));
+}
+
 void FxEditor::updateHint()
 {
     const auto& ps = blokfx::presets();
     const int i = presetBox.getSelectedId() - 1;
-    hint.setText (i >= 0 && i < (int) ps.size() ? pl (ps[(size_t) i].hint) : juce::String(), juce::dontSendNotification);
+    if (i >= 0 && i < (int) ps.size())
+    {
+        const auto& x = ps[(size_t) i];
+        hint.setText (pl (blokfx::regionName (x.region)) + pl (" · ") + pl (x.era ? "modern" : "old school") + pl (" · ") + pl (x.source) + pl (" — ") + pl (x.hint), juce::dontSendNotification);
+    }
+    else hint.setText ({}, juce::dontSendNotification);
     lastPreset = proc.currentPreset;
 }
 
 void FxEditor::timerCallback()
 {
+    const int era = (int) proc.apvts.getRawParameterValue ("era")->load();
+    if (era != lastEra)
+    {
+        lastEra = era;
+        oldBtn.setToggleState (era == 0, juce::dontSendNotification);
+        newBtn.setToggleState (era == 1, juce::dontSendNotification);
+    }
     if (proc.currentPreset != lastPreset)
     {
         presetBox.setSelectedId (proc.currentPreset + 1, juce::dontSendNotification);
@@ -146,8 +186,10 @@ void FxEditor::paint (juce::Graphics& g)
 void FxEditor::resized()
 {
     title.setBounds (16, 10, 230, 36);
-    presetBox.setBounds (250, 14, 300, 28);
-    hint.setBounds (562, 10, 426, 36);
+    presetBox.setBounds (250, 14, 290, 28);
+    oldBtn.setBounds (550, 14, 104, 28);
+    newBtn.setBounds (656, 14, 90, 28);
+    hint.setBounds (16, 48, 976, 22);
 
     panels.clear();
     const int kw = 74, kh = 96;
@@ -158,30 +200,30 @@ void FxEditor::resized()
     };
 
     // rzad 1
-    panels.push_back ({ pl ("Wzmacniacz i kolumna"), { 8, 58, 492, 228 } });
-    combos.at ("amp")->setBounds (22, 86, 300, 26);
-    cab.setBounds (336, 86, 150, 26);
+    panels.push_back ({ pl ("Wzmacniacz i kolumna"), { 8, 82, 492, 228 } });
+    combos.at ("amp")->setBounds (22, 110, 300, 26);
+    cab.setBounds (336, 110, 150, 26);
     int x = 22;
-    for (auto* id : { "comp", "drive", "bass", "mid", "treble" }) { place (id, x, 130); x += 94; }
+    for (auto* id : { "comp", "drive", "bass", "mid", "treble" }) { place (id, x, 154); x += 94; }
 
-    panels.push_back ({ pl ("Modulacja"), { 508, 58, 268, 228 } });
-    combos.at ("mod")->setBounds (522, 86, 240, 26);
+    panels.push_back ({ pl ("Modulacja"), { 508, 82, 268, 228 } });
+    combos.at ("mod")->setBounds (522, 110, 240, 26);
     x = 522;
-    for (auto* id : { "modRate", "modDepth", "modMix" }) { place (id, x, 130); x += 84; }
+    for (auto* id : { "modRate", "modDepth", "modMix" }) { place (id, x, 154); x += 84; }
 
-    panels.push_back ({ pl ("Wyjście"), { 784, 58, 208, 228 } });
-    place ("doubler", 800, 90);
-    place ("tape", 896, 90);
-    place ("out", 848, 186);
+    panels.push_back ({ pl ("Wyjście"), { 784, 82, 208, 228 } });
+    place ("doubler", 800, 114);
+    place ("tape", 896, 114);
+    place ("out", 848, 210);
 
     // rzad 2
-    panels.push_back ({ pl ("Echo taśmowe"), { 8, 294, 560, 238 } });
-    combos.at ("echoSync")->setBounds (22, 322, 200, 26);
+    panels.push_back ({ pl ("Echo taśmowe"), { 8, 318, 560, 238 } });
+    combos.at ("echoSync")->setBounds (22, 346, 200, 26);
     x = 22;
-    for (auto* id : { "echoMs", "echoFb", "echoWow", "echoTone", "echoMix" }) { place (id, x, 370); x += 108; }
+    for (auto* id : { "echoMs", "echoFb", "echoWow", "echoTone", "echoMix" }) { place (id, x, 394); x += 108; }
 
-    panels.push_back ({ pl ("Przestrzeń"), { 576, 294, 416, 238 } });
-    combos.at ("room")->setBounds (590, 322, 200, 26);
-    place ("roomSize", 620, 370);
-    place ("roomMix", 760, 370);
+    panels.push_back ({ pl ("Przestrzeń"), { 576, 318, 416, 238 } });
+    combos.at ("room")->setBounds (590, 346, 200, 26);
+    place ("roomSize", 620, 394);
+    place ("roomMix", 760, 394);
 }

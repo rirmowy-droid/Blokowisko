@@ -77,32 +77,60 @@ static std::vector<float> source (const std::string& kind, int sr, float sec)
     return o;
 }
 
+static double measure (const FxParams& prm, const std::string& kind, int sr, std::vector<float>* outL = nullptr, std::vector<float>* outR = nullptr, float* peak = nullptr)
+{
+    auto src = source (kind, sr, 7.0f);
+    Chain c; c.prepare ((float) sr); c.p = prm;
+    std::vector<float> L = src, R = src;
+    for (size_t pos = 0; pos < L.size(); pos += 512) c.process (L.data() + pos, R.data() + pos, (int) std::min<size_t> (512, L.size() - pos), 132);
+    double rmsIn = 0, rmsOut = 0; float pk = 0;
+    for (size_t n = 0; n < L.size(); ++n) { rmsIn += src[n] * src[n]; rmsOut += 0.5 * (L[n] * L[n] + R[n] * R[n]); pk = std::max (pk, std::max (std::fabs (L[n]), std::fabs (R[n]))); if (! std::isfinite (L[n])) pk = 99; }
+    if (outL) *outL = L; if (outR) *outR = R; if (peak) *peak = pk;
+    return 10 * std::log10 (rmsOut / std::max (rmsIn, 1e-12));
+}
+
 int main (int argc, char** argv)
 {
-    const std::string out = argc > 1 ? argv[1] : "out";
     const int sr = 48000;
+    if (argc > 1 && std::string (argv[1]) == "--trims")
+    {
+        auto raw = makePresets();
+        printf ("// Wyrownanie glosnosci presetow w dB (generuje: test/render_fx --trims). Dolaczane wewnatrz namespace blokfx.\n");
+        printf ("inline const std::array<float, %zu> kPresetTrims {", raw.size());
+        for (size_t i = 0; i < raw.size(); ++i)
+        {
+            auto prm = raw[i].p; prm.outDb = 0;
+            const double ch = measure (prm, raw[i].source, sr);
+            printf ("%s%.1ff", i ? ", " : " ", std::round ((2.0 - ch) * 10) / 10);
+        }
+        printf (" };\n");
+        return 0;
+    }
+    const std::string out = argc > 1 ? argv[1] : "out";
     const auto& ps = presets();
     for (size_t i = 0; i < ps.size(); ++i)
     {
-        std::string kind = ps[i].category; if (kind == "Inne") kind = "Gitara";
-        auto src = source (kind, sr, 7.0f);
-        Chain c; c.prepare ((float) sr); c.p = ps[i].p;
-        std::vector<float> L = src, R = src;
-        for (size_t pos = 0; pos < L.size(); pos += 512) c.process (L.data() + pos, R.data() + pos, (int) std::min<size_t> (512, L.size() - pos), 132);
-        double rmsIn = 0, rmsOut = 0; float pk = 0; bool bad = false;
-        for (size_t n = 0; n < L.size(); ++n) { rmsIn += src[n] * src[n]; rmsOut += 0.5 * (L[n] * L[n] + R[n] * R[n]); pk = std::max (pk, std::max (std::fabs (L[n]), std::fabs (R[n]))); if (! std::isfinite (L[n])) bad = true; }
-        printf ("%2zu %-22s %-10s  szczyt %.2f  zmiana glosnosci %+5.1f dB %s\n", i + 1, ps[i].name, ps[i].category, pk, 10 * std::log10 (rmsOut / std::max (rmsIn, 1e-12)), bad ? "NaN!" : "");
+        std::vector<float> L, R; float pk = 0;
+        const double ch = measure (ps[i].p, ps[i].source, sr, &L, &R, &pk);
+        printf ("%2zu %-26s %-17s %-6s %-10s szczyt %.2f  zmiana %+5.1f dB\n", i + 1, ps[i].name, regionName (ps[i].region), ps[i].era ? "modern" : "old", ps[i].source, pk, ch);
         char nm[300]; snprintf (nm, sizeof nm, "%s/fx_%02zu.wav", out.c_str(), i + 1);
         writeWav (nm, L, R, sr);
-        if (i == 0) writeWav (out + "/fx_sucho_gitara.wav", src, src, sr);
     }
+    // ten sam preset w obu epokach
+    for (int e = 0; e < 2; ++e)
+    {
+        auto prm = ps[0].p; prm.era = e; std::vector<float> L, R;
+        measure (prm, "Gitara", sr, &L, &R);
+        writeWav (out + (e ? "/era_modern.wav" : "/era_old.wav"), L, R, sr);
+    }
+    { auto src = source ("Gitara", sr, 7.0f); writeWav (out + "/fx_sucho_gitara.wav", src, src, sr); }
     // test obciazeniowy: wszystko na maksa, kazdy wzmacniacz i modulacja
     for (int a = 0; a < kNumAmps; ++a)
         for (int m = 0; m < kNumMods; ++m)
         {
             auto src = source ("Gitara", sr, 3.0f);
             Chain c; c.prepare ((float) sr);
-            c.p = mk (a, 1, 1, 1, 1, 1, m, 10, 1, 1, 0, 1000, 1.05f, 1, 1, 1, 3, 1, 1, 1, 1, 12);
+            c.p = mk (a, 1, 1, 1, 1, 1, m, 10, 1, 1, 0, 1000, 1.05f, 1, 1, 1, 3, 1, 1, 1, 1, 12); c.p.era = (a + m) % 2;
             std::vector<float> L = src, R = src;
             for (size_t pos = 0; pos < L.size(); pos += 128) c.process (L.data() + pos, R.data() + pos, (int) std::min<size_t> (128, L.size() - pos), 0);
             for (float x : L) if (! std::isfinite (x) || std::fabs (x) > 0.98f) { printf ("PROBLEM amp %d mod %d: %f\n", a, m, x); break; }
