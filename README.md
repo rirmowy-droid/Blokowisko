@@ -1,0 +1,20 @@
+# Blokowisko
+
+Automat perkusyjny do post-punku i zimnej fali (VST3 + aplikacja bez DAW, Windows).
+
+- **7 syntezowanych automatów** w stylu maszyn z epoki: organowy Kompurytm 78 (CR-78), Doktor 55 (DR-55), Drumatyk 606, Osiemsetka (808), Syntezator Morrisa (Synare 3), radziecka Formanta UDS, NRD-owska Vermona DRM. Brzmienia powstają z syntezy, tak jak w obwodach analogowych, więc nie ma w nich cudzych sampli.
+- **Twoje sample**: wskaż folder z WAV-ami (np. DMX, LinnDrum, Yamaha RX-11), a pliki zostaną dopasowane po nazwach.
+- **29 rytmów** w 7 kategoriach (UK 1979–82, PRL i ZSRR, revival, przejścia, 3/4 i 6/8), sekwencer 32 kroki z akcentami i swingiem.
+- **MIDI do piano rolla**: przeciągnij rytm prosto do FL, zapisz jako .mid albo wyeksportuj całą bibliotekę. Nuty w standardzie GM (stopa 36, werbel 38, hi-hat 42/46…).
+- **Studio**: krótki delay w stylu Hannetta (AMS), ciemna płyta, taśma, redukcja bitów.
+
+## Pobieranie
+**[Najnowsze wydanie](../../releases/latest)** → `Blokowisko-Setup.exe`.
+
+## Build
+GitHub Actions buduje wersję na Windows przy każdym pushu. Lokalnie: `cmake -S . -B build && cmake --build build --config Release`.
+
+Test silnika bez JUCE (render demo WAV i MIDI): `g++ -O2 -std=c++17 -o test/render test/render.cpp && ./test/render test/out`.
+
+## Licencja
+Wtyczka korzysta z JUCE (https://juce.com). Nazwy automatów z epoki służą wyłącznie opisowi stylu; Blokowisko nie jest powiązane z ich producentami.

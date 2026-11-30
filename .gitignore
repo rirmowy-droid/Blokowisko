@@ -1,0 +1,6 @@
+build/
+JUCE/
+dist/
+test/out/
+test/dry/
+test/render
