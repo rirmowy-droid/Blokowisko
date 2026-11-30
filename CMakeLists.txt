@@ -97,3 +97,41 @@ target_link_libraries(BlokowiskoFX
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# ------------------------------------------------------------------ Blokowisko Synth
+juce_add_plugin(BlokowiskoSynth
+    COMPANY_NAME                "Custom"
+    IS_SYNTH                    TRUE
+    NEEDS_MIDI_INPUT            TRUE
+    NEEDS_MIDI_OUTPUT           FALSE
+    IS_MIDI_EFFECT              FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD     FALSE
+    PLUGIN_MANUFACTURER_CODE    Cust
+    PLUGIN_CODE                 BlSy
+    FORMATS                     VST3 Standalone
+    VST3_CATEGORIES             Instrument Synth
+    PRODUCT_NAME                "Blokowisko Synth"
+    BUNDLE_ID                   "com.custom.blokowiskosynth")
+
+target_sources(BlokowiskoSynth
+    PRIVATE
+        Source/Synth/SynthProcessor.cpp
+        Source/Synth/SynthEditor.cpp)
+
+target_include_directories(BlokowiskoSynth PRIVATE Source)
+target_compile_definitions(BlokowiskoSynth
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+if(MSVC)
+    target_compile_options(BlokowiskoSynth PRIVATE /utf-8)
+endif()
+target_link_libraries(BlokowiskoSynth
+    PRIVATE
+        juce::juce_audio_utils
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)

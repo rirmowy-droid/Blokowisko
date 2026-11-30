@@ -6,3 +6,5 @@ test/dry/
 test/render
 test/fx/
 test/render_fx
+test/syn/
+test/render_synth

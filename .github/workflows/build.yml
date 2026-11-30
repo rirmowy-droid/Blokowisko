@@ -45,6 +45,8 @@ jobs:
             build/Blokowisko_artefacts/Release/Standalone/
             build/BlokowiskoFX_artefacts/Release/VST3/
             build/BlokowiskoFX_artefacts/Release/Standalone/
+            build/BlokowiskoSynth_artefacts/Release/VST3/
+            build/BlokowiskoSynth_artefacts/Release/Standalone/
           if-no-files-found: error
           retention-days: 30
 
@@ -81,7 +83,7 @@ jobs:
           name: Blokowisko 0.1.${{ github.run_number }}
           make_latest: true
           body: |
-            **Windows:** pobierz `Blokowisko-Setup.exe` i uruchom. Instaluje dwie wtyczki VST3: **Blokowisko** (automat perkusyjny) i **Blokowisko FX** (efekty: wzmacniacz, chorus, flanger, echo taśmowe, przestrzeń) do `C:\Program Files\Common Files\VST3`, aplikacje bez DAW w menu Start i bibliotekę rytmów MIDI w `Dokumenty\Blokowisko MIDI`.
+            **Windows:** pobierz `Blokowisko-Setup.exe` i uruchom. Instaluje trzy wtyczki VST3: **Blokowisko** (automat perkusyjny), **Blokowisko FX** (efekty) i **Blokowisko Synth** (syntezator z akordami MIDI) do `C:\Program Files\Common Files\VST3`, aplikacje bez DAW w menu Start oraz biblioteki MIDI (rytmy i akordy) w `Dokumenty\Blokowisko MIDI`.
             Windows może ostrzec, że aplikacja jest nieznana (instalator nie jest podpisany) — kliknij „Więcej informacji” → „Uruchom mimo to”.
             Potem w programie muzycznym uruchom ponowne skanowanie wtyczek. W FL Studio Blokowisko jest na liście instrumentów (Channel rack → Add).
           files: dist/*

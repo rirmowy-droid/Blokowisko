@@ -11,6 +11,9 @@ Automat perkusyjny do post-punku i zimnej fali (VST3 + aplikacja bez DAW, Window
 ## Blokowisko FX
 Osobna wtyczka efektowa do gitary, basu, syntezatora, bębnów i wokalu: kompresor, 6 wzmacniaczy z kolumną (Jazz Chorus, AC30, Twin, piec z PRL, bas lampowy, konsoleta), chorus / flanger / ensemble / wibrato, echo taśmowe w rytmie utworu, podwojenie (ADT), pokój / płyta / katedra, taśma. Przełącznik epoki **Old school / Modern** i 37 presetów z wyrównaną głośnością w trzech grupach: British, American i Europa Wschodnia.
 
+## Blokowisko Synth
+Syntezator do post-punku: 2 oscylatory z FM, 3 filtry (drabinka Mooga, Polivoks, gładki 12 dB), obwiednie, LFO, mono z poślizgiem, chorus / ensemble, echo, pogłos, taśma. 15 presetów (British i Europa Wschodnia, old school i modern). Generator akordów: 15 progresji, 8 rytmów akordów (w tym arpeggia), 5 rytmów basu, voice leading, septymy – gra zsynchronizowany z DAW, a akordy i bas przeciągasz jako MIDI do piano rolla.
+
 ## Pobieranie
 **[Najnowsze wydanie](../../releases/latest)** → `Blokowisko-Setup.exe`.
 

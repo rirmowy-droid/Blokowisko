@@ -5,7 +5,9 @@
 //  szum przez filtr, "metal" (6 oscylatorow prostokatnych jak hi-hat 808/606),
 //  klask (kilka krotkich wybuchow szumu) i trzask ataku.
 #pragma once
+#include <algorithm>
 #include <array>
+#include <cstdint>
 
 namespace blok
 {
