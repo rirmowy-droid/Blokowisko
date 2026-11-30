@@ -12,7 +12,7 @@ struct Params
     float swing = 0;
     float lvl[kNumLanes], tune[kNumLanes], dec[kNumLanes], pan[kNumLanes];
     bool mute[kNumLanes];
-    float hannett = 0.15f, hannettMs = 22, plate = 0.2f, tape = 0.2f, crush = 0, master = 0.8f;
+    float hannett = 0.0f, hannettMs = 22, plate = 0.12f, tape = 0.1f, crush = 0, master = 0.8f;
     bool seqOn = true;
     Params() { for (int i = 0; i < kNumLanes; ++i) { lvl[i] = 0.8f; tune[i] = 0; dec[i] = 1; pan[i] = 0; mute[i] = false; } }
 };
@@ -30,8 +30,8 @@ public:
     {
         const float dL = ms * 0.001f * fs, dR = ms * 1.37f * 0.001f * fs;
         const float yl = l.read (dL), yr = r.read (dR);
-        l.push (in + lpL.lp (yr) * 0.38f);
-        r.push (in + lpR.lp (yl) * 0.38f);
+        l.push (in + lpL.lp (yr) * 0.2f);
+        r.push (in + lpR.lp (yl) * 0.2f);
         outL = yl; outR = yr;
     }
 private:

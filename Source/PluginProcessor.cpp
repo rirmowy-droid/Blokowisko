@@ -56,11 +56,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlokProcessor::createLayout(
                                                                Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " BPM"; })));
     ps.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "run", 1 }, "Graj", false));
     ps.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "seq", 1 }, "Sekwencer", true));
-    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "hannett", 1 }, "Hannett", Range (0.0f, 1.0f), 0.15f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "hannett", 1 }, "Hannett", Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "hannettMs", 1 }, "Czas Hannetta", Range (5.0f, 90.0f, 0.1f, 0.6f), 22.0f,
                                                                Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " ms"; })));
-    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "plate", 1 }, pl ("Płyta"), Range (0.0f, 1.0f), 0.2f, Attr().withStringFromValueFunction (pct)));
-    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "tape", 1 }, pl ("Taśma"), Range (0.0f, 1.0f), 0.2f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "plate", 1 }, pl ("Płyta"), Range (0.0f, 1.0f), 0.12f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "tape", 1 }, pl ("Taśma"), Range (0.0f, 1.0f), 0.1f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "crush", 1 }, "Bity", Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "master", 1 }, pl ("Głośność"), Range (0.0f, 1.5f), 0.8f, Attr().withStringFromValueFunction (pct)));
 
