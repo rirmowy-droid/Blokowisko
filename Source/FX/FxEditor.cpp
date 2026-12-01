@@ -100,10 +100,15 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     knob ("micDist", "Mikrofon daleki", "Domieszka drugiego mikrofonu ok. metra od głośnika (jak SM57 przy kolumnie + U47 dalej u Mike'a Hedgesa). Pełniejsze, bardziej „pokojowe” brzmienie z lekkim filtrem grzebieniowym.");
     // wyjscie
     knob ("doubler", "Podwojenie", "Sztuczne podwojenie (ADT): druga kopia lekko opóźniona po bokach. Poszerza jak dwie nagrane ścieżki.");
-    knob ("tape", "Taśma", "Nasycenie i przyciemnienie magnetofonu na całości.");
+    knob ("tape", "Taśma", "Ile taśmy: nasycenie, garb basu przy głowicy, utrata góry i lekkie pływanie (wow/flutter) zależnie od rodzaju taśmy.");
+    // stol i tasma
+    combo ("console", "Stół / przedwzmacniacz. Helios – stół ze Strawberry Studios, gdzie Hannett nagrał Joy Division. Neve 1073 – gruby środek. SSL 4000E – czysto i ciasno. Stół z PRL – węższe pasmo, szybciej się przesterowuje (przybliżenie). Czysto – jak nagrania prosto do DAW (Molchat Doma: FL Studio).");
+    knob ("consDrive", "Nasycenie", "Jak mocno sygnał wchodzi w transformatory stołu.");
+    combo ("tapeType", "Studio 2\" – zawodowa taśma, prawie przezroczysta. Szpulowiec – domowy/półzawodowy magnetofon (AnTrop, Tonpress). Kaseta – Portastudio, ciemniej i bardziej pływa. Kopia z kopii – magnitizdat: nagrania przegrywane z taśmy na taśmę.");
+    knob ("hiss", "Szum", "Szum taśmy. Domyślnie wyłączony; presety go nie włączają.");
     knob ("out", "Głośność", "Głośność wyjścia. Na końcu działa ogranicznik, który chroni uszy.");
 
-    setSize (1000, 564);
+    setSize (1000, 724);
     updateHint();
     startTimerHz (10);
     timerCallback();
@@ -219,8 +224,7 @@ void FxEditor::resized()
 
     panels.push_back ({ pl ("Wyjście"), { 784, 82, 208, 228 } });
     place ("doubler", 800, 114);
-    place ("tape", 896, 114);
-    place ("out", 848, 210);
+    place ("out", 896, 114);
 
     // rzad 2
     panels.push_back ({ pl ("Echo taśmowe"), { 8, 318, 560, 238 } });
@@ -233,4 +237,12 @@ void FxEditor::resized()
     place ("roomSize", 620, 394);
     place ("roomMix", 740, 394);
     place ("micDist", 870, 394);
+
+    // rzad 3
+    panels.push_back ({ pl ("Stół i taśma"), { 8, 564, 984, 152 } });
+    combos.at ("console")->setBounds (22, 600, 220, 26);
+    place ("consDrive", 260, 590);
+    combos.at ("tapeType")->setBounds (380, 600, 220, 26);
+    place ("tape", 620, 590);
+    place ("hiss", 710, 590);
 }

@@ -12,7 +12,7 @@ juce::String bip (float v, int) { const int p = juce::roundToInt (v * 100); retu
 
 const char* kIds[] = { "comp", "amp", "drive", "bass", "mid", "treble", "cab", "mod", "modRate", "modDepth", "modMix",
                        "echoSync", "echoMs", "echoFb", "echoWow", "echoTone", "echoMix", "room", "roomSize", "roomMix",
-                       "doubler", "tape", "out", "era", "lowcut", "micDist" };
+                       "doubler", "tape", "out", "era", "lowcut", "micDist", "tapeType", "hiss", "console", "consDrive" };
 } // namespace
 
 FxProcessor::FxProcessor()
@@ -62,6 +62,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout FxProcessor::createLayout()
     c ("era", "Epoka", { "Old school", "Modern ciemny", pl ("Modern zespołowy") }, d.era);
     f ("lowcut", "Low cut", Range (20, 400, 1, 0.5f), d.lowCut, [] (float v, int) { return v < 21 ? pl ("wył.") : juce::String (juce::roundToInt (v)) + " Hz"; });
     f ("micDist", "Mikrofon daleki", Range (0, 1), d.micDist, pct);
+    c ("tapeType", "Rodzaj taśmy", { "Studio 2\"", "Szpulowiec", "Kaseta", "Kopia z kopii" }, d.tapeType);
+    f ("hiss", "Szum taśmy", Range (0, 1), d.hiss, pct);
+    c ("console", "Stół", { "Czysto (DAW)", "Helios", "Neve 1073", "SSL 4000E", pl ("Stół z PRL") }, d.console);
+    f ("consDrive", "Stół: nasycenie", Range (0, 1), d.consDrive, pct);
     f ("out", "Głośność", Range (-24, 12, 0.1f), d.outDb, [] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; });
     return { ps.begin(), ps.end() };
 }
@@ -88,6 +92,7 @@ void FxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuff
     p.echoTone = get ("echoTone"); p.echoMix = get ("echoMix");
     p.roomType = (int) get ("room"); p.roomSize = get ("roomSize"); p.roomMix = get ("roomMix");
     p.doubler = get ("doubler"); p.tape = get ("tape"); p.outDb = get ("out"); p.era = (int) get ("era"); p.lowCut = get ("lowcut"); p.micDist = get ("micDist");
+    p.tapeType = (int) get ("tapeType"); p.hiss = get ("hiss"); p.console = (int) get ("console"); p.consDrive = get ("consDrive");
 
     double bpm = 120;
     if (auto* ph = getPlayHead())
@@ -130,6 +135,7 @@ void FxProcessor::applyPreset (int index)
     set ("echoFb", v.echoFb); set ("echoWow", v.echoWow); set ("echoTone", v.echoTone); set ("echoMix", v.echoMix);
     set ("room", (float) v.roomType); set ("roomSize", v.roomSize); set ("roomMix", v.roomMix);
     set ("doubler", v.doubler); set ("tape", v.tape); set ("out", v.outDb); set ("era", (float) v.era); set ("lowcut", v.lowCut); set ("micDist", v.micDist);
+    set ("tapeType", (float) v.tapeType); set ("console", (float) v.console); set ("consDrive", v.consDrive); // szum zostaje jak ustawil uzytkownik
 }
 
 void FxProcessor::getStateInformation (juce::MemoryBlock& destData)

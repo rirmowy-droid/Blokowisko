@@ -70,3 +70,26 @@ Poprawki do dokumentu: „Play For Today” to utwór z „Seventeen Seconds”,
 Nowe w automacie: **Bramka** + **Czas bramki** (bramkowany pogłos na werbel, tomy, klask), **Ścisk** (kompresja szyny 4:1), **Równoległa** (kompresja równoległa 20:1), 7 gotowych ustawień studia.
 - **Mikrofon daleki** (Blokowisko FX): druga „para uszu” ok. 1 m od głośnika – SM57 przy kolumnie + U47 dalej, jak Hedges nagrywał JC-120 Smitha.
 - **Flanger od uderzeń** (Blokowisko FX, modulacja nr 6): kilka flangerów naraz, przemiatanych obwiednią sygnału – nawiązanie do „siedmiu flangerów na obwiedni” w „A Forest”. Preset „Las o północy” używa obu.
+
+## Taśma, kasety, stoły i przedwzmacniacze (dokumenty od użytkownika, grudzień 2026)
+
+### Potwierdzone i użyte
+- **Strawberry Studios (Stockport) miało stół Helios**: czerwony Helios z lat 70., odrestaurowany w kolekcji Audities, oraz moduły Helios sprzedawane jako „ze stołu Hannetta”. → stół **Helios** we wszystkich presetach Hannetta / Joy Division.
+- **Unknown Pleasures**: Strawberry, 1–17 kwietnia 1979, Hannett; AMS 15-80s, Marshall Time Modulator, echo taśmowe i bounce (Wikipedia).
+- **Molchat Doma**: Etazhi nagrane, zmiksowane i zmasterowane przez Romana Komogortseva w Mińsku; „I use FL Studio 10” (MusicRadar); wcześniejsze płyty na starym laptopie w sypialni (The Fader). → modern ciemny = **Czysto (DAW)**, taśma tylko jako kolor (kaseta w „Doomer” i „Bębny z blokowiska”).
+- **AnTrop / Tropillo**: nieoficjalne studio w Domu Pioniera 1979–85 (Akwarium, Kino, Alisa); mastery rozsyłane na szpulach i przegrywane dalej (magnitizdat); „Radio Afryka” Akwarium nagrane z mobilnym studiem MCI (1983); „Naczelnik Kamczatki” Kino – realizacja Tropillo (1984). → EE old = **szpulowiec**, „Głos z Rock-Klubu” = **kopia z kopii**.
+
+### Niepotwierdzone (nie wpływa na wtyczkę)
+- Studer A80 przy Unknown Pleasures – brak źródła.
+- „Ampex 8-track” w AnTropie – brak źródła; jedyny potwierdzony sprzęt to mobilne studio MCI przy „Radio Afryka”.
+- Kino „Zvezda po imeni Solntse” w „studiu MP Oktawa / A. Auersperg” oraz Republika w „Teatrze Wielkim w Łodzi” – brak źródeł.
+
+### Błędy w dokumentach
+- Neve 1073 z transformatorem Lustraphone – to pomyłka; Lustraphone kojarzy się z Heliosem, nie z Neve (Neve używał m.in. Marinair/St Ives).
+- „Etazhi nagrane na 4-ścieżkowy magnetofon z mikrofonami Oktava” – sprzeczne ze źródłami (FL Studio, laptop).
+- Siekiera „1986, Wifon/Warner, Jerzy »Jackie« B.” – wg naszych wcześniejszych źródeł „Nowa Aleksandria” powstała w studiu Tonpress KAW (1985, realizacja Włodzimierz Kowalczyk); zostawiamy te dane.
+
+### Jak to działa we wtyczce
+- **Stół**: HP + półki + pik środka + transformator (tanh z asymetrią = parzyste harmoniczne), gałka „Nasycenie”. Helios/Neve/SSL/PRL to przybliżenia charakteru, nie pomiary konkretnych egzemplarzy.
+- **Taśma**: nasycenie, garb głowicy (55–110 Hz), utrata góry (18 → 7 kHz), wow/flutter liczone z typowych procentów dla prędkości (2″: 0,03%, szpulowiec 0,08%, kaseta 0,15%, kopia 0,25%). **Szum domyślnie 0** i presety go nie włączają.
+- Głośność presetów wyrównana na nowo (`test/render_fx --trims`), test 400 losowych ustawień bez NaN i bez przesterowania wyjścia (szczyt 0,95), cisza na wejściu = cisza na wyjściu przy szumie 0.

@@ -58,7 +58,50 @@ struct FxParams
     int era = 0; // 0 = old school (1978-85), 1 = modern ciemny (DIY/darkwave), 2 = modern zespolowy
     float lowCut = 20; // filtr dolnozaporowy na wejsciu [Hz]
     float micDist = 0; // domieszka mikrofonu ok. 1 m od glosnika (SM57 + U47 jak u Hedgesa)
+    int tapeType = 0;  // 0 studio 2" (UK pro), 1 szpulowiec (AnTrop / Tonpress), 2 kaseta (Portastudio), 3 kopia z kopii (magnitizdat)
+    float hiss = 0;    // szum tasmy, domyslnie wylaczony
+    int console = 0;   // 0 czysto (DAW), 1 Helios, 2 Neve 1073, 3 SSL 4000E, 4 stol z PRL
+    float consDrive = 0.3f;
 };
+
+constexpr int kNumTapes = 4, kNumConsoles = 5;
+inline const char* tapeTypeName (int t)
+{
+    static const char* n[kNumTapes] = { "Studio 2\"", "Szpulowiec", "Kaseta", "Kopia z kopii" };
+    return n[std::clamp (t, 0, kNumTapes - 1)];
+}
+inline const char* consoleName (int c)
+{
+    static const char* n[kNumConsoles] = { "Czysto (DAW)", "Helios", "Neve 1073", "SSL 4000E", "Stol z PRL" };
+    return n[std::clamp (c, 0, kNumConsoles - 1)];
+}
+
+// Charakter tasmy (przyblizenia z typowych danych: garb glowicy, pasmo, wow/flutter dla danej predkosci).
+struct TapeDef { float bumpF, bumpDb, lpF, hpF, satMul, wowPct, wowHz, flutPct, flutHz; };
+inline const TapeDef& tapeDef (int t)
+{
+    static const TapeDef d[kNumTapes] = {
+        { 55,  2.0f, 18000, 20, 1.0f, 0.03f, 0.5f, 0.02f, 9.0f },  // 2" 15/30 ips: szerokie pasmo, maly garb, niskie wow
+        { 80,  2.5f, 14000, 30, 1.3f, 0.08f, 0.6f, 0.05f, 7.0f },  // domowy/polprofesjonalny szpulowiec 19 cm/s
+        { 100, 3.0f, 10000, 40, 1.6f, 0.15f, 0.8f, 0.10f, 6.0f },  // kaseta 4,76 cm/s (Portastudio, dyktafon)
+        { 110, 3.0f,  7000, 70, 1.8f, 0.25f, 0.6f, 0.12f, 5.0f },  // kilka pokolen kopiowania: ciemno, waskie pasmo
+    };
+    return d[std::clamp (t, 0, kNumTapes - 1)];
+}
+
+// Barwa stolu / przedwzmacniacza (przyblizenia; w Heliosie i Neve charakter daje transformator i EQ).
+struct ConsoleDef { float hpF, loF, loDb, midF, midDb, hiF, hiDb, lpF, asym, gainDb; };
+inline const ConsoleDef& consoleDef (int c)
+{
+    static const ConsoleDef d[kNumConsoles] = {
+        { 10,  100, 0,     1000, 0,    10000, 0,     22000, 0,     0 },
+        { 20,  100, 1.5f,  2500, 0.5f, 10000, 1.0f,  18000, 0.12f, 9 },  // Helios: gruby dol, otwarta gora, transformator
+        { 25,  110, 1.5f,  1600, 1.0f, 12000, 1.5f,  20000, 0.08f, 8 },  // Neve 1073: srodek z „miesem”, jedwabista gora
+        { 30,  80,  0.5f,  3000, 0.5f, 8000,  1.0f,  22000, 0.02f, 4 },  // SSL 4000E: czysto, ciasno, jasniej
+        { 50,  150, 1.0f,  1000, 1.5f, 6000, -1.5f,  12000, 0.18f, 12 }, // stol z PRL: waskie pasmo, wczesniej sie przesterowuje
+    };
+    return d[std::clamp (c, 0, kNumConsoles - 1)];
+}
 
 // ---------------------------------------------------------------- wzmacniacz (jeden kanal)
 class AmpChannel
@@ -194,6 +237,8 @@ public:
         echoHp.setLP (120, fs);
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
         dcL.setLP (10, fs); dcR.setLP (10, fs);
+        wowL.init ((int) (0.01f * fs)); wowR.init ((int) (0.01f * fs));
+        lastTape = -1; lastCons = -1;
         lastEra = -1; lastLowCut = -1;
         protK = 1.0f - std::exp (-1.0f / (0.3f * fs)); protRise = 1.0f / (0.5f * fs); protGain = 1; ms2 = 0;
         reset();
@@ -201,6 +246,8 @@ public:
 
     void reset()
     {
+        wowL.clear(); wowR.clear();
+        for (auto* b : { &tBumpL, &tBumpR, &tLpL, &tLpR, &tHpL, &tHpR, &cHpL, &cHpR, &cLoL, &cLoR, &cMidL, &cMidR, &cHiL, &cHiR, &cLpL, &cLpR }) b->reset();
         modL.clear(); modR.clear(); echo.clear(); dblA.clear(); dblB.clear(); room.clear(); micL.clear(); micR.clear(); envF = 0;
         ampL.reset(); ampR.reset();
         env = 0; echoCur = -1; fbL = fbR = 0; glue = 0;
@@ -251,9 +298,42 @@ public:
         ampL.update (p); ampR.update (p);
         room.update (p.roomType, p.roomSize);
         echoLp.setLP (1500.0f + p.echoTone * 7000.0f, fs);
-        const float tapeLpF = 18000.0f - p.tape * 9000.0f;
+        const TapeDef& td = tapeDef (p.tapeType);
+        const float tapeLpF = std::min (18000.0f - p.tape * 9000.0f, td.lpF + (1.0f - p.tape) * 6000.0f);
         tapeL.setLP (tapeLpF, fs); tapeR.setLP (tapeLpF, fs);
-        const float tapeK = 1.0f + p.tape * 2.5f, tapeN = 1.0f / std::tanh (tapeK);
+        const float tapeK = 1.0f + p.tape * 2.5f * td.satMul, tapeN = 1.0f / std::tanh (tapeK);
+        const float tapeKey = p.tapeType * 10.0f + p.tape;
+        if (tapeKey != lastTape)
+        {
+            lastTape = tapeKey;
+            const float amt = std::min (1.0f, p.tape * 2.0f);
+            for (auto* b : { &tBumpL, &tBumpR }) b->peak (td.bumpF, 1.0f, td.bumpDb * amt, fs);
+            for (auto* b : { &tLpL, &tLpR })     b->lowpass (td.lpF + (1.0f - amt) * (19000.0f - td.lpF), 0.7f, fs);
+            for (auto* b : { &tHpL, &tHpR })     b->highpass (20.0f + (td.hpF - 20.0f) * amt, 0.7f, fs);
+        }
+        // wow i flutter: odchylenie czasu = procent / (2*pi*f)
+        const float wowAmt = std::min (1.0f, p.tape * 2.0f);
+        const float wowMs = wowAmt * 1000.0f * (td.wowPct / 100.0f / (2 * kPi * td.wowHz) + td.flutPct / 100.0f / (2 * kPi * td.flutHz));
+        const float wowBase = (wowMs + 0.2f) * 0.001f * fs;
+        const float wowA = wowAmt * 1000.0f * td.wowPct / 100.0f / (2 * kPi * td.wowHz) * 0.001f * fs;
+        const float flA  = wowAmt * 1000.0f * td.flutPct / 100.0f / (2 * kPi * td.flutHz) * 0.001f * fs;
+        const float wowInc = td.wowHz / fs, flInc = td.flutHz / fs;
+        const float hissG = p.hiss * 0.004f * (0.5f + 0.5f * (float) p.tapeType);
+        // stol
+        const ConsoleDef& cd = consoleDef (p.console);
+        const float consKey = p.console * 10.0f + p.consDrive;
+        if (consKey != lastCons)
+        {
+            lastCons = consKey;
+            for (auto* b : { &cHpL, &cHpR })   b->highpass (cd.hpF, 0.7f, fs);
+            for (auto* b : { &cLoL, &cLoR })   b->lowShelf (cd.loF, cd.loDb, fs);
+            for (auto* b : { &cMidL, &cMidR }) b->peak (cd.midF, 0.8f, cd.midDb, fs);
+            for (auto* b : { &cHiL, &cHiR })   b->highShelf (cd.hiF, cd.hiDb, fs);
+            for (auto* b : { &cLpL, &cLpR })   b->lowpass (cd.lpF, 0.7f, fs);
+        }
+        const bool consOn = p.console > 0;
+        const float cG = std::pow (10.0f, cd.gainDb * p.consDrive / 20.0f), cAs = cd.asym;
+        const float cOff = std::tanh (cAs);
         const float outG = std::pow (10.0f, p.outDb / 20.0f);
 
         // kompresor
@@ -405,11 +485,28 @@ public:
                 l += rl * p.roomMix * 0.6f; r += rr * p.roomMix * 0.6f;
             }
 
-            // 7) tasma
+            // 6b) stol / przedwzmacniacz: EQ + transformator (asymetria = parzyste harmoniczne)
+            if (consOn)
+            {
+                l = cHiL.tick (cMidL.tick (cLoL.tick (cHpL.tick (l))));
+                r = cHiR.tick (cMidR.tick (cLoR.tick (cHpR.tick (r))));
+                l = cLpL.tick ((std::tanh (l * cG + cAs) - cOff) / cG);
+                r = cLpR.tick ((std::tanh (r * cG + cAs) - cOff) / cG);
+            }
+
+            // 7) tasma: nasycenie, garb glowicy, utrata gory, wow/flutter, opcjonalny szum
             if (p.tape > 0.001f)
             {
                 l = tapeL.lp (std::tanh (l * tapeK) * tapeN);
                 r = tapeR.lp (std::tanh (r * tapeK) * tapeN);
+                l = tLpL.tick (tBumpL.tick (tHpL.tick (l)));
+                r = tLpR.tick (tBumpR.tick (tHpR.tick (r)));
+                wPh += wowInc; if (wPh >= 1) wPh -= 1;
+                fPh += flInc; if (fPh >= 1) fPh -= 1;
+                const float off = wowA * std::sin (2 * kPi * wPh) + flA * std::sin (2 * kPi * fPh);
+                wowL.push (l); wowR.push (r);
+                l = wowL.read (wowBase + off); r = wowR.read (wowBase + off * 0.97f);
+                if (hissG > 0) { l += hissG * rng.next(); r += hissG * rng.next(); }
             }
 
             // 8) epoka: old school albo modern
@@ -468,6 +565,10 @@ private:
     float width = 1, glue = 0, lastLowCut = -1, ms2 = 0, protK = 0.0001f, protRise = 0.0001f, protGain = 1;
     Biquad inHpL, inHpR;
     OnePole sideLp;
+    Biquad tBumpL, tBumpR, tLpL, tLpR, tHpL, tHpR, cHpL, cHpR, cLoL, cLoR, cMidL, cMidR, cHiL, cHiR, cLpL, cLpR;
+    DelayLine wowL, wowR;
+    float lastTape = -1, lastCons = -1, wPh = 0, fPh = 0;
+    Rng rng;
 };
 
 // ---------------------------------------------------------------- presety
@@ -597,7 +698,25 @@ inline std::vector<Preset> makePresets()
         x.p.era = x.era;
         const std::string src = x.source;
         x.p.lowCut = src == "Gitara" ? (x.era == 0 ? 80.0f : 120.0f) : src == "Bas" ? 40.0f : src == "Wokal" ? 160.0f : src == "Bębny" ? 30.0f : 50.0f;
+        // stol i tasma wg regionu i epoki (docs/RESEARCH.md: co potwierdzone, co przyblizone)
+        if (x.era == 0)
+        {
+            if (x.region == EE)      { x.p.console = 4; x.p.tapeType = 1; } // AnTrop / Tonpress: stol z epoki + szpulowiec
+            else                     { x.p.console = 2; x.p.tapeType = 0; } // zawodowe studio: Neve-podobny stol + 2"
+        }
+        else if (x.era == 2)         { x.p.console = 3; x.p.tapeType = 0; } // zespol w studiu: SSL
+        else                         { x.p.console = 0; x.p.tapeType = 0; } // DIY w DAW (Molchat Doma: FL Studio)
     }
+    // Strawberry Studios (Stockport) mialo stol Helios – wszystkie presety Hannetta / Joy Division
+    for (auto* n : { "Atmosfera Hannetta", "Bas melodyczny", "Bas z „Closer”", "Smyczki Solina", "Hannett na bębnach", "Baryton w katedrze" })
+        ov (n, [] (Preset& x) { x.p.console = 1; });
+    ov ("Brud z PRL",          [] (Preset& x) { x.p.tapeType = 2; x.p.consDrive = .5f; }); // koncertowe nagrania na kasecie
+    ov ("Bas z magnetofonu",   [] (Preset& x) { x.p.tapeType = 2; });
+    ov ("Pętle Swope'a",       [] (Preset& x) { x.p.tapeType = 1; x.p.console = 0; });
+    ov ("Bębny w piwnicy",     [] (Preset& x) { x.p.tapeType = 1; x.p.console = 0; });
+    ov ("Doomer",              [] (Preset& x) { x.p.tapeType = 2; });
+    ov ("Bębny z blokowiska",  [] (Preset& x) { x.p.tapeType = 2; });
+    ov ("Głos z Rock-Klubu",   [] (Preset& x) { x.p.tapeType = 3; x.p.tape = .25f; }); // nagrania kopiowane z tasmy na tasme (magnitizdat)
     return v;
 }
 
