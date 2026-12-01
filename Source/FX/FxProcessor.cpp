@@ -44,7 +44,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FxProcessor::createLayout()
     f ("mid", "Środek", Range (-1, 1), d.mid, bip);
     f ("treble", "Góra", Range (-1, 1), d.treble, bip);
     ps.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "cab", 1 }, pl ("Kolumna"), d.cab));
-    c ("mod", "Modulacja", { pl ("Wyłączona"), "Chorus", "Flanger", pl ("Ensemble (smyczki)"), "Wibrato", pl ("Flanger od uderzeń") }, d.modType);
+    c ("mod", "Modulacja", { pl ("Wyłączona"), "Chorus", "Flanger", pl ("Ensemble (smyczki)"), "Wibrato", pl ("Flanger od uderzeń"), "Chorus Juno (BBD)" }, d.modType);
     f ("modRate", "Tempo modulacji", Range (0.05f, 8.0f, 0.01f, 0.4f), d.modRate, [] (float v, int) { return juce::String (v, 2) + " Hz"; });
     f ("modDepth", "Głębia", Range (0, 1), d.modDepth, pct);
     f ("modMix", "Mix modulacji", Range (0, 1), d.modMix, pct);

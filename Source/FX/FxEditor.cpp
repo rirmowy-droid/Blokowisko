@@ -39,11 +39,20 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
             {
                 sub.addSectionHeader (pl (blokfx::eraName (e)));
                 for (size_t i = 0; i < ps.size(); ++i)
-                    if (ps[i].region == r && ps[i].era == e)
+                    if (ps[i].region == r && ps[i].era == e && juce::String (ps[i].source) != "Master")
                         sub.addItem ((int) i + 1, pl (ps[i].source) + ": " + pl (ps[i].name));
             }
             root->addSubMenu (pl (blokfx::regionName (r)), sub);
         }
+        juce::PopupMenu master;
+        for (int e = 0; e < 3; ++e)
+        {
+            master.addSectionHeader (pl (blokfx::eraName (e)));
+            for (size_t i = 0; i < ps.size(); ++i)
+                if (ps[i].era == e && juce::String (ps[i].source) == "Master")
+                    master.addItem ((int) i + 1, pl (ps[i].name));
+        }
+        root->addSubMenu (pl ("Master – na sumę miksu"), master);
     }
     presetBox.setTextWhenNothingSelected (pl ("Twoje ustawienie"));
     presetBox.setSelectedId (proc.currentPreset + 1, juce::dontSendNotification);
@@ -82,7 +91,7 @@ FxEditor::FxEditor (FxProcessor& p) : AudioProcessorEditor (p), proc (p)
     knob ("treble", "Góra", "Góra (3 kHz) – szkło i dzwonienie.");
     knob ("lowcut", "Low cut", "Obcina dudnienie poniżej wybranej częstotliwości. Typowo: gitara 80–150 Hz, wokal 150–200 Hz, bas ok. 40 Hz.");
     // modulacja
-    combo ("mod", "Chorus jak w JC-120, flanger (Electric Mistress), ensemble jak smyczki Solina, wibrato albo flanger od uderzeń – przemiata przy każdym uderzeniu (Tempo = jak długo wraca).");
+    combo ("mod", "Chorus jak w JC-120, flanger (Electric Mistress), ensemble jak smyczki Solina, wibrato, flanger od uderzeń – przemiata przy każdym uderzeniu (Tempo = jak długo wraca) – albo chorus Juno (BBD): ciemny, szeroki, tryb I ok. 0,4 Hz, tryb II ok. 0,6 Hz.");
     knob ("modRate", "Tempo", "Szybkość modulacji.");
     knob ("modDepth", "Głębia", "Jak mocno faluje.");
     knob ("modMix", "Mix", "Ile efektu słychać.");

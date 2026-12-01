@@ -27,6 +27,12 @@ static std::vector<float> source (const std::string& kind, int sr, float sec)
     std::vector<float> o ((size_t) (sr * sec), 0);
     blok::Rng r (7);
     const float bpm = 132, eighth = 60.0f / bpm / 2;
+    if (kind == "Master")
+    {
+        auto g = source ("Gitara", sr, sec), b = source ("Bas", sr, sec), d = source ("Bębny", sr, sec);
+        for (size_t n = 0; n < o.size(); ++n) o[n] = 1.3f * g[n] + 1.3f * b[n] + 2.6f * d[n]; // jak typowy miks: szczyty ok. -1 dBFS
+        return o;
+    }
     if (kind == "Gitara" || kind == "Wokal")
     {
         // arpeggio Em - C - G - D (wysoko, jak post-punk)
@@ -101,7 +107,7 @@ int main (int argc, char** argv)
         {
             auto prm = raw[i].p; prm.outDb = 0;
             const double ch = measure (prm, raw[i].source, sr);
-            printf ("%s%.1ff", i ? ", " : " ", std::round ((2.0 - ch) * 10) / 10);
+            printf ("%s%.1ff", i ? ", " : " ", std::round (((std::string (raw[i].source) == "Master" ? 0.0 : 2.0) - ch) * 10) / 10);
         }
         printf (" };\n");
         return 0;

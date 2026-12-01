@@ -238,7 +238,7 @@ public:
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
         dcL.setLP (10, fs); dcR.setLP (10, fs);
         wowL.init ((int) (0.01f * fs)); wowR.init ((int) (0.01f * fs));
-        lastTape = -1; lastCons = -1;
+        lastTape = -1; lastCons = -1; lastMod = -1;
         lastEra = -1; lastLowCut = -1;
         protK = 1.0f - std::exp (-1.0f / (0.3f * fs)); protRise = 1.0f / (0.5f * fs); protGain = 1; ms2 = 0;
         reset();
@@ -246,7 +246,7 @@ public:
 
     void reset()
     {
-        wowL.clear(); wowR.clear();
+        wowL.clear(); wowR.clear(); bbdL.reset(); bbdR.reset();
         for (auto* b : { &tBumpL, &tBumpR, &tLpL, &tLpR, &tHpL, &tHpR, &cHpL, &cHpR, &cLoL, &cLoR, &cMidL, &cMidR, &cHiL, &cHiR, &cLpL, &cLpR }) b->reset();
         modL.clear(); modR.clear(); echo.clear(); dblA.clear(); dblB.clear(); room.clear(); micL.clear(); micR.clear(); envF = 0;
         ampL.reset(); ampR.reset();
@@ -302,7 +302,7 @@ public:
         const TapeDef& td = tapeDef (p.tapeType);
         const float tapeLpF = std::min (18000.0f - p.tape * 9000.0f, td.lpF + (1.0f - p.tape) * 6000.0f);
         tapeL.setLP (tapeLpF, fs); tapeR.setLP (tapeLpF, fs);
-        const float tapeK = 1.0f + p.tape * 2.5f * td.satMul, tapeN = 1.0f / std::tanh (tapeK);
+        const float tapeK = 1.0f + p.tape * 2.5f * td.satMul, tapeN = 1.0f / tapeK; // wzmocnienie 1 dla cichych sygnalow: nasycenie zalezy od poziomu wejscia, jak na prawdziwej tasmie
         const float tapeKey = p.tapeType * 10.0f + p.tape;
         if (tapeKey != lastTape)
         {
@@ -350,10 +350,11 @@ public:
         const float fb = clampf (p.echoFb, 0, 1.05f);
 
         const float lfoInc = clampf (p.modRate, 0.02f, 10.0f) / fs;
+        if (p.modType != lastMod) { lastMod = p.modType; const float f = p.modType == 6 ? 7000.0f : 9500.0f; bbdL.lowpass (f, 0.7f, fs); bbdR.lowpass (f, 0.7f, fs); }
         updateEra();
         if (p.lowCut != lastLowCut) { inHpL.highpass (p.lowCut, 0.7f, fs); inHpR.highpass (p.lowCut, 0.7f, fs); lastLowCut = p.lowCut; }
-        const float eraN = 1.0f / std::tanh (1.15f);
-        const float glueAtt = std::exp (-1.0f / (0.01f * fs)), glueRel = std::exp (-1.0f / (0.2f * fs)), glue2Att = std::exp (-1.0f / (0.05f * fs));
+        const float eraN = 1.0f / 0.6f;
+        const float glueAtt = std::exp (-1.0f / (0.01f * fs)), glueRel = std::exp (-1.0f / (0.2f * fs)), glue2Att = std::exp (-1.0f / (0.05f * fs)); const float glueFast = std::exp (-1.0f / (0.001f * fs));
         for (int i = 0; i < n; ++i)
         {
             float l = inHpL.tick (L[i]), r = inHpR.tick (R[i]);
@@ -391,10 +392,10 @@ public:
                 float wl = 0, wr = 0;
                 switch (p.modType)
                 {
-                    case 1: // chorus w stylu JC-120
+                    case 1: // chorus w stylu JC-120 / Boss CE: BBD przyciemnia powtorzenia (pasmo ok. 9 kHz)
                         modL.push (l); modR.push (r);
-                        wl = modL.read ((7.0f + p.modDepth * 3.5f * s) * ms);
-                        wr = modR.read ((7.0f - p.modDepth * 3.5f * s) * ms);
+                        wl = bbdL.tick (modL.read ((7.0f + p.modDepth * 3.5f * s) * ms));
+                        wr = bbdR.tick (modR.read ((7.0f - p.modDepth * 3.5f * s) * ms));
                         l = (l + wl * p.modMix) / (1 + 0.5f * p.modMix);
                         r = (r + wr * p.modMix) / (1 + 0.5f * p.modMix);
                         break;
@@ -439,6 +440,17 @@ public:
                         wl *= 0.4f; wr *= 0.4f; fbL = wl; fbR = wr;
                         l = (l + wl * p.modMix) / (1 + 0.6f * p.modMix);
                         r = (r + wr * p.modMix) / (1 + 0.6f * p.modMix);
+                        break;
+                    }
+                    case 6: // chorus Juno (MN3009: 0,64-12,8 ms), LFO trojkatne, kanaly w przeciwfazie, ciemne i lekko brudne powtorzenia
+                    {
+                        const float tri = 4.0f * std::fabs (lfo - 0.5f) - 1.0f;
+                        const float centre = 3.5f, dev = 0.4f + p.modDepth * 1.6f;
+                        modL.push (l); modR.push (r);
+                        wl = bbdL.tick (std::tanh (1.3f * modL.read ((centre + dev * tri) * ms)) / 1.3f);
+                        wr = bbdR.tick (std::tanh (1.3f * modR.read ((centre - dev * tri) * ms)) / 1.3f);
+                        l = l * (1 - 0.3f * p.modMix) + wl * p.modMix * 0.8f;
+                        r = r * (1 - 0.3f * p.modMix) + wr * p.modMix * 0.8f;
                         break;
                     }
                     default: // wibrato (calkiem mokre)
@@ -520,14 +532,17 @@ public:
                 const float sOut = (sd - sLow) * width + sLow * 0.5f;
                 l = m + sOut; r = m - sOut;
             }
-            if (p.era == 0) { l = std::tanh (l * 1.15f) * eraN; r = std::tanh (r * 1.15f) * eraN; }
+            if (p.era == 0) { l = std::tanh (l * 0.6f) * eraN; r = std::tanh (r * 0.6f) * eraN; } // lagodnie: na sumie old school krest zostaje 15-19 dB (pomiar)
             else if (p.era == 1)
             {
                 // modern ciemny: glosniej i ciasniej (crest ok. 12 dB zamiast 16-19 dB)
-                const float a = 0.5f * std::fabs (l + r);
-                glue = a > glue ? glueAtt * glue + (1 - glueAtt) * a : glueRel * glue + (1 - glueRel) * a;
+                // detektor szczytowy z szybkim atakiem (1 ms): sciska szczyty, wiec krest spada jak na nagraniach (ok. 12 dB)
+                const float a = std::max (std::fabs (l), std::fabs (r));
+                glue = a > glue ? glueFast * glue + (1 - glueFast) * a : glueRel * glue + (1 - glueRel) * a;
                 const float gr = (glue > 0.05f ? std::pow (glue / 0.05f, -0.667f) : 1.0f) * 1.6f; // 3:1, +4 dB
                 l *= gr; r *= gr;
+                // miekki ogranicznik na szczyty, ktore przeszly przez atak (jak limiter na sumie w nagraniach DIY)
+                l = std::tanh (l * 2.0f) * 0.5f; r = std::tanh (r * 2.0f) * 0.5f;
             }
             else
             {
@@ -568,6 +583,8 @@ private:
     OnePole sideLp;
     Biquad tBumpL, tBumpR, tLpL, tLpR, tHpL, tHpR, cHpL, cHpR, cLoL, cLoR, cMidL, cMidR, cHiL, cHiR, cLpL, cLpR;
     DelayLine wowL, wowR;
+    Biquad bbdL, bbdR;
+    int lastMod = -1;
     float lastTape = -1, lastCons = -1, wPh = 0, fPh = 0;
     Rng rng;
 };
@@ -703,6 +720,30 @@ inline std::vector<Preset> makePresets()
       mk (5, .55f, .1f, .3f, -.1f, .5f, 0, .5f, .5f, 0,   2, 300, 0, 0, .5f, 0,          1, .5f, .3f, 0, .6f) },
     { "Bas z Tonpressu", EE, OLD, "Bas", "Bas przez lampowy piec i stół z epoki na szpulowiec – ciepło, brudno, równo.",
       mk (4, .7f, .1f, .35f, 0, .4f,   0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .3f, .1f, 0, .55f) },
+    // ============================================================ CHORUS BBD (Juno-60: tryby I i II ok. 0,4 i 0,6 Hz, kanaly w przeciwfazie)
+    { "Juno I – zimne smyczki", EE, OLD, "Syntezator", "Chorus jak w Juno-60, tryb I: wolny (ok. 0,4 Hz), ciemny i lekko szumiący BBD, szeroko w stereo.",
+      mk (5, .05f, 0, 0, 0, 0,        6, .4f, .5f, .6f,   2, 300, 0, 0, .5f, 0,          2, .5f, .2f, 0, .15f) },
+    { "Juno II – gitara z bloku", EE, NEW, "Gitara", "Czysta gitara w chorus jak Juno-60, tryb II (ok. 0,6 Hz): wolny, szeroki, 15–25 ms nie rozmywa rytmu.",
+      mk (0, .15f, 0, 0, .2f, 0,      6, .6f, .7f, .65f,  2, 300, .2f, .1f, .45f, .15f,  2, .45f, .2f, 0, .15f) },
+    // ============================================================ MASTER: na sume miksu (bez efektow, tylko stol, tasma i epoka)
+    { "Master: Strawberry 1979", UK, OLD, "Master", "Na sumę: stół Helios i taśma 2\", pasmo i szerokość jak na nagraniach Joy Division z 1979.",
+      mk (5, 0, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .12f)},
+    { "Master: Londyn 1981", UK, OLD, "Master", "Na sumę: stół w stylu Neve, taśma 2\", krzywa old school.",
+      mk (5, 0, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .1f)},
+    { "Master: Nowy Jork 1978", US, OLD, "Master", "Na sumę: stół w stylu Neve i taśma 2\" mocniej nasycona.",
+      mk (5, 0, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .15f)},
+    { "Master: AnTrop na szpuli", EE, OLD, "Master", "Na sumę: stół z epoki i domowy szpulowiec – jak leningradzkie nagrania rozsyłane na szpulach.",
+      mk (5, 0, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .15f)},
+    { "Master: magnitizdat", EE, OLD, "Master", "Na sumę: kopia z kopii – ciemno, pływa, gęsto. Jak album przegrywany z taśmy na taśmę.",
+      mk (5, 0, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .2f)},
+    { "Master: kaseta z Jarocina", EE, OLD, "Master", "Na sumę: przesterowany stół i kaseta.",
+      mk (5, 0, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .2f)},
+    { "Master: Mińsk 2018", EE, NEW, "Master", "Na sumę: modern ciemny – ciemna góra, wąskie stereo, głośno i ściśnięte; nagranie w DAW z odrobiną kasety (Molchat Doma).",
+      mk (5, .05f, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .15f) },
+    { "Master: darkwave", US, NEW, "Master", "Na sumę: modern ciemny bez taśmy – czysto, ciemno i głośno.",
+      mk (5, .05f, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .05f) },
+    { "Master: zespół na żywo", UK, NEW, "Master", "Na sumę: modern zespołowy – stół SSL, pełne pasmo i delikatne klejenie 2:1.",
+      mk (5, .05f, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .1f) },
     };
     // modern zespolowy, sprezyna i slapback wg wskazowek dla wspolczesnego post-punku (przyblizone)
     auto ov = [&v] (const char* name, auto fn) { for (auto& x : v) if (std::string (x.name) == name) fn (x); };
@@ -746,6 +787,16 @@ inline std::vector<Preset> makePresets()
     ov ("Magnitizdat",       [] (Preset& x) { x.p.consDrive = .6f; x.p.tapeType = 3; });
     ov ("Jarocin z kasety",  [] (Preset& x) { x.p.consDrive = .85f; x.p.tapeType = 2; });
     ov ("Bas z Tonpressu",   [] (Preset& x) { x.p.consDrive = .7f; });
+    ov ("Master: Strawberry 1979",   [] (Preset& x) { x.p.console = 1; x.p.consDrive = .1f; });
+    ov ("Master: Londyn 1981",       [] (Preset& x) { x.p.console = 2; x.p.consDrive = .1f; });
+    ov ("Master: Nowy Jork 1978",    [] (Preset& x) { x.p.console = 2; x.p.consDrive = .15f; x.p.tapeType = 0; });
+    ov ("Master: AnTrop na szpuli",  [] (Preset& x) { x.p.console = 4; x.p.consDrive = .2f; x.p.tapeType = 1; });
+    ov ("Master: magnitizdat",       [] (Preset& x) { x.p.console = 4; x.p.consDrive = .2f; x.p.tapeType = 3; });
+    ov ("Master: kaseta z Jarocina", [] (Preset& x) { x.p.console = 4; x.p.consDrive = .25f; x.p.tapeType = 2; });
+    ov ("Master: Mińsk 2018",        [] (Preset& x) { x.p.console = 0; x.p.tapeType = 2; });
+    ov ("Master: darkwave",          [] (Preset& x) { x.p.console = 0; });
+    ov ("Master: zespół na żywo",    [] (Preset& x) { x.era = 2; x.p.era = 2; x.p.console = 3; x.p.consDrive = .3f; });
+    for (auto& x : v) if (std::string (x.source) == "Master") { x.p.lowCut = 20; x.p.cab = false; }
     return v;
 }
 

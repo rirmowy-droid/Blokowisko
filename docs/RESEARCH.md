@@ -108,3 +108,20 @@ Wnioski:
 - Pasmo old school: poniżej 40 Hz prawie nic (31,5 Hz ok. −15 dB względem 50 Hz), powyżej 10 kHz szybki spadek (12,5 kHz ok. −9 dB, 16 kHz −15…−20 dB względem 1 kHz). Krzywa „old” miała pasmo 28 Hz – 17 kHz, czyli jak współczesny miks: teraz 45 Hz – 11,5 kHz.
 - Dodane presety „brudne” (Strawberry na taśmie, Brudny Hook, Werbel przez Heliosa, Wokal przez kompresor, CBGB na taśmie, Dom Pioniera, Magnitizdat, Jarocin z kasety, Bas z Tonpressu): mocniejszy przester, kompresja na śladzie, docisnięty stół i więcej taśmy. Kompresję dobrano tak, żeby atak i krest miksu testowego zostały w zakresie nagrań (zbyt mocna kompresja dawała atak 1,5–2,8 dB – płasko jak współcześnie).
 - Ograniczenie: miks testowy jest syntetyczny (gitara Karplus-Strong, automat perkusyjny), więc krzywej EQ całego miksu nie da się z nim uczciwie porównać – porównywalne są brzegi pasma, dynamika i szerokość. Pełne porównanie wymaga Twojego nagrania puszczonego przez wtyczkę.
+
+## Chorus (dokument od użytkownika, 1.12.2026)
+Potwierdzone i użyte:
+- Juno-60: chorus na dwóch identycznych obwodach z MN3009 + MN3101, dwa przyciski o wolnej modulacji ok. 0,4 i 0,6 Hz, oba naraz = mocniejszy efekt (Wikipedia: Roland Juno-60). Kanały modulowane w przeciwfazie (180°) dla szerokości (opis SoundForce Chorus 6).
+- MN3009 daje opóźnienia od 0,64 do 12,8 ms (karta katalogowa, cyt. na forum Eventide).
+→ nowy tryb modulacji **Chorus Juno (BBD)**: opóźnienie ok. 3,5 ms ± 0,4–2 ms, LFO trójkątne, kanały w przeciwfazie, powtórzenia przyciemnione (ok. 7 kHz) i lekko nasycone. Zwykły chorus (JC-120 / Boss CE) dostał przyciemnienie BBD ok. 9,5 kHz.
+- Nowe presety: „Juno I – zimne smyczki”, „Juno II – gitara z bloku”.
+
+Błędy w dokumencie:
+- „MN3009 ma 2048 stopni i daje ok. 50 ms” – MN3009 to krótki układ (0,64–12,8 ms).
+- „Roland DC-2 Dimension C (… z MXR DC-2)” – Dimension C to Boss DC-2; MXR Stereo Chorus to inne urządzenie.
+- Niepotwierdzone: Boss CE-1 u Roberta Smitha na „Seventeen Seconds” / „Faith”, cytat Ploho o Juno-60, Juno w Siekierze / Republice / Kino.
+
+## Presety Master (na sumę) i poprawka poziomów (1.12.2026)
+- 9 presetów „Master” (osobne podmenu): Strawberry 1979, Londyn 1981, Nowy Jork 1978, AnTrop na szpuli, magnitizdat, kaseta z Jarocina, Mińsk 2018, darkwave, zespół na żywo. Bez efektów: tylko stół, taśma i krzywa epoki; wyrównane do głośności wejścia (A/B na tym samym poziomie).
+- Poprawka w nasyceniu: taśma i krzywa old school miały wzmocnienie ok. +3…+6 dB dla cichych sygnałów (normalizacja do pełnej skali), więc gorący miks na sumie był zgniatany (krest 12 dB zamiast 16–19 z nagrań). Teraz wzmocnienie 1 dla cichych sygnałów, a nasycenie zależy od poziomu wejścia – jak na prawdziwej taśmie.
+- Modern ciemny: detektor kleju szczytowy z atakiem 1 ms i miękki ogranicznik – suma jest gęstsza i głośniejsza, jak w pomiarze (krest ok. 12 dB).
