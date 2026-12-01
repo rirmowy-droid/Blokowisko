@@ -125,3 +125,9 @@ Błędy w dokumencie:
 - 9 presetów „Master” (osobne podmenu): Strawberry 1979, Londyn 1981, Nowy Jork 1978, AnTrop na szpuli, magnitizdat, kaseta z Jarocina, Mińsk 2018, darkwave, zespół na żywo. Bez efektów: tylko stół, taśma i krzywa epoki; wyrównane do głośności wejścia (A/B na tym samym poziomie).
 - Poprawka w nasyceniu: taśma i krzywa old school miały wzmocnienie ok. +3…+6 dB dla cichych sygnałów (normalizacja do pełnej skali), więc gorący miks na sumie był zgniatany (krest 12 dB zamiast 16–19 z nagrań). Teraz wzmocnienie 1 dla cichych sygnałów, a nasycenie zależy od poziomu wejścia – jak na prawdziwej taśmie.
 - Modern ciemny: detektor kleju szczytowy z atakiem 1 ms i miękki ogranicznik – suma jest gęstsza i głośniejsza, jak w pomiarze (krest ok. 12 dB).
+
+## Bębny i syntezator: stół, taśma i epoka (1.12.2026)
+- Wspólny moduł `Source/Core/Character.h` (stół → taśma → pasmo epoki) – ten sam co w Blokowisko FX.
+- **Bębny**: nowe listy Epoka / Stół / Rodzaj taśmy i gałka Nasycenie. Nowe ustawienia studia: Strawberry 1979 – brud, Leningrad na szpuli, Jarocin z kasety, Magnitizdat, Mińsk 2018; „Hannett: AMS i płyta” dostał Heliosa i epokę old school. Głośność ustawień studia wyrównana (RMS ok. −19 dB).
+- **Syntezator**: to samo + chorus Juno I (ok. 0,4 Hz) i Juno II (ok. 0,6 Hz) zamiast zwykłego chorusa. Presety: Wielka Brytania old school → stół w stylu Neve i taśma 2″ (przybliżenie – „Closer” nagrano w Britannia Row, nie w Strawberry), Europa Wschodnia old school → stół z PRL i szpulowiec, modern → czysto + pasmo modern ciemny. Nowe: Omni na taśmie (brud), Polivoks z magnitizdatu, Juno I – zimne smyczki, Juno II – pad z bloku.
+- Taśma w bębnach i syntezatorze ma teraz wzmocnienie 1 dla cichych sygnałów (jak w FX), więc stare projekty mogą brzmieć trochę ciszej i czyściej przy małej Taśmie.

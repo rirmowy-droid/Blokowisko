@@ -1,2 +1,2 @@
 // Glosnosc presetow (generuje: test/render_synth --trims)
-inline const std::vector<float> kSynthTrims { 0.353f, 0.607f, 0.736f, 0.226f, 0.421f, 0.681f, 0.518f, 0.219f, 0.301f, 0.277f, 0.690f, 0.685f, 0.506f, 0.452f, 0.632f };
+inline const std::vector<float> kSynthTrims { 0.559f, 0.976f, 1.201f, 0.367f, 0.609f, 1.377f, 0.883f, 0.436f, 0.464f, 0.387f, 1.009f, 1.327f, 0.774f, 0.711f, 0.632f, 0.539f, 1.214f, 0.466f, 0.430f };

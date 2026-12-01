@@ -193,9 +193,19 @@ BlokEditor::BlokEditor (BlokProcessor& p) : AudioProcessorEditor (p), proc (p), 
     addKnob (fxKnobs, "hedges", "Talerze", true)->s.setTooltip (pl ("Hi-haty i talerze przez trzy szybkie kompresory w szeregu – tak Mike Hedges uzyskał „totalny sustain” talerzy w „Play For Today” (The Cure)."));
     addKnob (fxKnobs, "squeeze", pl ("Ścisk"), true)->s.setTooltip (pl ("Szybka kompresja całych bębnów (4:1) – zbija transjenty, bębny są gęstsze i równiejsze."));
     addKnob (fxKnobs, "parallel", pl ("Równoległa"), true)->s.setTooltip (pl ("Kompresja równoległa: mocno zgnieciona kopia (20:1) dodana do suchych bębnów. Grubo, a atak zostaje."));
-    addKnob (fxKnobs, "tape", pl ("Taśma"), true)->s.setTooltip (pl ("Nasycenie, przyciemnienie i lekkie falowanie magnetofonu (jak domowy Majak u Kino)."));
+    addKnob (fxKnobs, "tape", pl ("Taśma"), true)->s.setTooltip (pl ("Ile taśmy: nasycenie, garb basu, utrata góry i lekkie pływanie – zależnie od rodzaju taśmy poniżej."));
     addKnob (fxKnobs, "crush", "Bity", true)->s.setTooltip (pl ("Obniża rozdzielczość, jak 12-bitowe automaty samplowe (Yamaha RX, Oberheim DMX)."));
     addKnob (fxKnobs, "master", pl ("Głośność"), true);
+    addKnob (fxKnobs, "consDrive", pl ("Nasycenie"), true)->s.setTooltip (pl ("Jak mocno bębny wchodzą w transformatory stołu. Więcej = brudniej i gęściej."));
+    auto setupCombo = [this] (juce::ComboBox& b, std::unique_ptr<ComboAtt>& att, const char* id, const char* tip) {
+        if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (proc.apvts.getParameter (id))) b.addItemList (c->choices, 1);
+        att = std::make_unique<ComboAtt> (proc.apvts, id, b);
+        b.setTooltip (pl (tip));
+        addAndMakeVisible (b);
+    };
+    setupCombo (eraBox, eraAtt, "era", "Pasmo jak na nagraniach. Old school: 45 Hz – 11,5 kHz i łagodne nasycenie (zmierzone na Joy Division, Kino, Madame). Modern ciemny: ciemna góra do 8,5 kHz (Molchat Doma).");
+    setupCombo (consoleBox, consoleAtt, "console", "Stół / przedwzmacniacz. Helios – Strawberry Studios (Hannett, Joy Division). Neve 1073 – gruby środek. SSL – czysto i ciasno. Z PRL – węższe pasmo, szybciej się przesterowuje (przybliżenie).");
+    setupCombo (tapeTypeBox, tapeTypeAtt, "tapeType", "Rodzaj taśmy dla gałki Taśma: studio 2\", domowy szpulowiec, kaseta albo kopia z kopii (magnitizdat). Szum taśmy wyłączony.");
     studioBox.addItemList (BlokProcessor::studioNames(), 1);
     studioBox.setTextWhenNothingSelected (pl ("Gotowe ustawienie studia…"));
     studioBox.setTooltip (pl ("Ustawia naraz efekty i kompresję w sekcji Studio. Potem możesz dalej kręcić gałkami."));
@@ -245,7 +255,7 @@ BlokEditor::BlokEditor (BlokProcessor& p) : AudioProcessorEditor (p), proc (p), 
     else
         sampleInfo.setText (pl ("Wybierz folder z WAV-ami (np. darmowe sample DMX, LinnDrum, RX-11). Pliki dopasuję po nazwach."), juce::dontSendNotification);
 
-    setSize (1060, 724);
+    setSize (1060, 790);
     updateTexts();
     startTimerHz (30);
 }
@@ -366,25 +376,30 @@ void BlokEditor::resized()
     seqButton.setBounds (424, ty, 170, 26);
     gridHelp.setBounds (600, ty + 4, 446, 26);
 
-    fxPanel = { 8, 514, 492, 202 };
+    fxPanel = { 8, 514, 492, 268 };
     studioBox.setBounds (180, 518, 310, 22);
     for (int i = 0; i < fxKnobs.size(); ++i)
     {
         // kolejnosc: swing, hannett, czas, plyta, bramka, czas bramki | talerze, scisk, rownolegla, tasma, bity, glosnosc
         auto* k = fxKnobs[i];
-        const int col = i % 6, row = i / 6;
-        const int x = 22 + col * 80, y = 544 + row * 86;
+        int col = i % 6, row = i / 6;
+        if (i == 12) { col = 5; row = 2; } // nasycenie stolu obok listy stolow
+        const int x = 22 + col * 80, y = (i == 12 ? 698 : 544 + row * 86);
         k->label.setBounds (x - 6, y, 76, 15);
         k->s.setBounds (x, y + 15, 64, 68);
     }
 
-    midiPanel = { 508, 514, 330, 202 };
+    eraBox.setBounds (22, 724, 132, 24);
+    consoleBox.setBounds (160, 724, 132, 24);
+    tapeTypeBox.setBounds (298, 724, 112, 24);
+
+    midiPanel = { 508, 514, 330, 268 };
     barsBox.setBounds (520, 540, 110, 26);
     saveMidiButton.setBounds (636, 540, 190, 26);
     dragArea.setBounds (520, 574, 306, 92);
     exportAllButton.setBounds (520, 674, 306, 28);
 
-    samplePanel = { 846, 514, 206, 202 };
+    samplePanel = { 846, 514, 206, 268 };
     sampleButton.setBounds (856, 540, 186, 28);
-    sampleInfo.setBounds (856, 574, 186, 136);
+    sampleInfo.setBounds (856, 574, 186, 200);
 }

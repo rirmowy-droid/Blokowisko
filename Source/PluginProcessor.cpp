@@ -37,6 +37,7 @@ BlokProcessor::BlokProcessor()
     pMachine = get ("machine"); pSwing = get ("swing"); pTempo = get ("tempo"); pRun = get ("run"); pSeq = get ("seq");
     pHan = get ("hannett"); pHanMs = get ("hannettMs"); pPlate = get ("plate"); pTape = get ("tape"); pCrush = get ("crush"); pMaster = get ("master");
     pGated = get ("gated"); pGateMs = get ("gateMs"); pHedges = get ("hedges"); pSqueeze = get ("squeeze"); pParallel = get ("parallel");
+    pEra = get ("era"); pConsole = get ("console"); pConsDrive = get ("consDrive"); pTapeType = get ("tapeType");
     for (int l = 0; l < kNumLanes; ++l)
     {
         pLvl[l] = get (laneId ("lvl", l)); pTune[l] = get (laneId ("tune", l)); pDec[l] = get (laneId ("dec", l));
@@ -69,6 +70,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlokProcessor::createLayout(
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "hedges", 1 }, pl ("Talerze Hedgesa"), Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "squeeze", 1 }, pl ("Ścisk"), Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "parallel", 1 }, pl ("Równoległa"), Range (0.0f, 1.0f), 0.0f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "era", 1 }, "Epoka", juce::StringArray { "Epoka: bez", "Epoka: old school", "Epoka: modern ciemny" }, 0));
+    ps.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "console", 1 }, pl ("Stół"),
+                                                                juce::StringArray { pl ("Stół: czysto"), pl ("Stół: Helios"), pl ("Stół: Neve 1073"), pl ("Stół: SSL 4000E"), pl ("Stół: z PRL") }, 0));
+    ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "consDrive", 1 }, pl ("Stół: nasycenie"), Range (0.0f, 1.0f), 0.3f, Attr().withStringFromValueFunction (pct)));
+    ps.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "tapeType", 1 }, pl ("Rodzaj taśmy"),
+                                                                juce::StringArray { pl ("Taśma: studio 2\""), pl ("Taśma: szpulowiec"), pl ("Taśma: kaseta"), pl ("Taśma: kopia z kopii") }, 0));
     ps.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "master", 1 }, pl ("Głośność"), Range (0.0f, 1.5f), 0.8f, Attr().withStringFromValueFunction (pct)));
 
     for (int l = 0; l < kNumLanes; ++l)
@@ -109,6 +116,7 @@ void BlokProcessor::pullParams()
     p.hannett = pHan->load(); p.hannettMs = pHanMs->load(); p.plate = pPlate->load();
     p.tape = pTape->load(); p.crush = pCrush->load(); p.master = pMaster->load();
     p.gated = pGated->load(); p.gateMs = pGateMs->load(); p.hedges = pHedges->load(); p.squeeze = pSqueeze->load(); p.parallel = pParallel->load();
+    p.era = (int) pEra->load(); p.console = (int) pConsole->load(); p.consDrive = pConsDrive->load(); p.tapeType = (int) pTapeType->load();
     for (int l = 0; l < kNumLanes; ++l)
     {
         p.lvl[l] = pLvl[l]->load(); p.tune[l] = pTune[l]->load(); p.dec[l] = pDec[l]->load();
@@ -184,23 +192,30 @@ void BlokProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
 juce::StringArray BlokProcessor::studioNames()
 {
     return { pl ("Sucho, z bliska (Hedges)"), pl ("Hannett: AMS i płyta"), pl ("Talerze Hedgesa („Play For Today”)"), pl ("Bramkowany werbel (lata 80.)"),
-             pl ("Ściśnięta szyna"), pl ("Kompresja równoległa (modern)"), pl ("Czysto – wszystko wyłączone") };
+             pl ("Ściśnięta szyna"), pl ("Kompresja równoległa (modern)"), pl ("Czysto – wszystko wyłączone"),
+             pl ("Strawberry 1979 – brud (Helios + taśma)"), pl ("Leningrad na szpuli (AnTrop)"), pl ("Jarocin z kasety"), pl ("Magnitizdat – kopia z kopii"),
+             pl ("Mińsk 2018 (modern ciemny)") };
 }
 
 void BlokProcessor::applyStudio (int index)
 {
-    //                       hannett, ms,  plate, tape, crush, gated, gateMs, hedges, squeeze, parallel
-    static const float t[7][10] = {
-        { 0,   22, .25f, .1f,  0, 0,    250, 0,    .2f, 0    },
-        { .5f, 22, .3f,  .2f,  0, 0,    250, 0,    0,   0    },
-        { 0,   22, .2f,  .1f,  0, 0,    250, .7f,  0,   0    },
-        { 0,   22, 0,    .1f,  0, .7f,  250, 0,    .3f, 0    },
-        { 0,   22, .1f,  .15f, 0, 0,    250, 0,    .6f, 0    },
-        { 0,   22, .1f,  .1f,  0, 0,    250, 0,    .2f, .6f  },
-        { 0,   22, 0,    0,    0, 0,    250, 0,    0,   0    } };
-    if (index < 0 || index >= 7) return;
-    static const char* ids[10] = { "hannett", "hannettMs", "plate", "tape", "crush", "gated", "gateMs", "hedges", "squeeze", "parallel" };
-    for (int k = 0; k < 10; ++k)
+    //                       hannett, ms, plate, tape, crush, gated, gateMs, hedges, squeeze, parallel, era, console, consDrive, tapeType
+    static const float t[12][15] = {
+        { 0,   22, .25f, .1f,  0, 0,    250, 0,    .2f,  0,    0, 0, .3f,  0, .8f },
+        { .5f, 22, .3f,  .25f, 0, 0,    250, 0,    .15f, 0,    1, 1, .4f,  0, .8f },
+        { 0,   22, .2f,  .1f,  0, 0,    250, .7f,  0,    0,    0, 0, .3f,  0, .8f },
+        { 0,   22, 0,    .1f,  0, .7f,  250, 0,    .3f,  0,    0, 0, .3f,  0, .8f },
+        { 0,   22, .1f,  .15f, 0, 0,    250, 0,    .6f,  0,    0, 0, .3f,  0, .8f },
+        { 0,   22, .1f,  .1f,  0, 0,    250, 0,    .2f,  .6f,  0, 0, .3f,  0, .8f },
+        { 0,   22, 0,    0,    0, 0,    250, 0,    0,    0,    0, 0, .3f,  0, .8f },
+        { .35f,22, .25f, .45f, 0, 0,    250, 0,    .4f,  0,    1, 1, .7f,  0, .85f },
+        { 0,   22, .15f, .5f,  0, 0,    250, 0,    .35f, 0,    1, 4, .6f,  1, 1.0f },
+        { 0,   22, 0,    .55f, 0, 0,    250, 0,    .5f,  0,    1, 4, .85f, 2, 1.25f },
+        { 0,   22, .1f,  .45f, 0, 0,    250, 0,    .3f,  0,    1, 4, .5f,  3, 1.5f },
+        { 0,   22, .15f, .2f,  0, 0,    250, 0,    .5f,  .3f,  2, 0, .3f,  2, .95f } };
+    if (index < 0 || index >= 12) return;
+    static const char* ids[15] = { "hannett", "hannettMs", "plate", "tape", "crush", "gated", "gateMs", "hedges", "squeeze", "parallel", "era", "console", "consDrive", "tapeType", "master" };
+    for (int k = 0; k < 15; ++k)
         if (auto* q = apvts.getParameter (ids[k])) q->setValueNotifyingHost (q->convertTo0to1 (t[index][k]));
 }
 

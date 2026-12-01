@@ -2,6 +2,7 @@
 #pragma once
 #include "Voice.h"
 #include "Patterns.h"
+#include "Character.h"
 #include <atomic>
 
 namespace blok
@@ -16,6 +17,9 @@ struct Params
     float gated = 0, gateMs = 250;     // bramkowany poglos (werbel, tomy, klask)
     float hedges = 0;                  // talerze przez trzy szybkie kompresory w szeregu
     float squeeze = 0, parallel = 0;   // kompresja szyny i kompresja rownolegla
+    int console = 0; float consDrive = 0.3f; // stol (0 czysto, 1 Helios, 2 Neve 1073, 3 SSL 4000E, 4 stol z PRL)
+    int tapeType = 0;                  // 0 2", 1 szpulowiec, 2 kaseta, 3 kopia z kopii
+    int era = 0;                       // 0 bez, 1 old school, 2 modern ciemny
     bool seqOn = true;
     Params() { for (int i = 0; i < kNumLanes; ++i) { lvl[i] = 0.8f; tune[i] = 0; dec[i] = 1; pan[i] = 0; mute[i] = false; } }
 };
@@ -134,6 +138,7 @@ public:
         busComp.prepare (fs, 0.3f, 80.0f); parComp.prepare (fs, 0.1f, 120.0f);
         wow.init ((int) (0.02f * fs)); wow.clear(); wowL.init ((int) (0.02f * fs)); wowL.clear();
         tapeLpL.setLP (16000, fs); tapeLpR.setLP (16000, fs);
+        chr.prepare (fs);
         ageL.setLP (16000, fs); ageR.setLP (16000, fs);
         dcL.setLP (12, fs); dcR.setLP (12, fs);
         computeNorms();
@@ -175,12 +180,10 @@ public:
         static const float pSend[kNumLanes] = { .15f, .5f, 1, .9f, .15f, .6f, .3f, .6f, .4f, .8f };
         static const float gSend[kNumLanes] = { .05f, .3f, 1, .9f, 0, .8f, 0, .8f, 0, .4f };
 
-        tapeLpL.setLP (18000.0f - p.tape * 9000.0f, fs); tapeLpR.setLP (18000.0f - p.tape * 9000.0f, fs);
-        const float tapeK = 1.0f + p.tape * 3.0f, tapeN = 1.0f / std::tanh (tapeK);
         const float bits = 16.0f - p.crush * 10.0f, q = std::pow (2.0f, bits - 1);
         const int hold = 1 + (int) (p.crush * 4.0f);
-        const float wowRate = 0.6f / fs, wowDepth = p.tape * 0.0005f * fs;
 
+        { CharParams cp; cp.console = p.console; cp.consDrive = p.consDrive; cp.tapeType = p.tapeType; cp.tape = p.tape; cp.era = p.era; chr.update (cp); }
         size_t ei = 0;
         for (int i = 0; i < n; ++i)
         {
@@ -236,16 +239,8 @@ public:
             float L = busL + (hl * p.hannett) + rl * p.plate * 0.55f + gl * p.gated * 0.9f;
             float R = busR + (hr * p.hannett) + rr * p.plate * 0.55f + gr * p.gated * 0.9f;
 
-            // tasma: wow + nasycenie + gora
-            if (p.tape > 0.001f)
-            {
-                wowPh += wowRate; if (wowPh > 1) wowPh -= 1;
-                const float dly = 0.004f * fs + wowDepth * std::sin (2 * kPi * wowPh);
-                wowL.push (L); wow.push (R);
-                L = wowL.read (dly); R = wow.read (dly);
-                L = tapeLpL.lp (std::tanh (L * tapeK) * tapeN);
-                R = tapeLpR.lp (std::tanh (R * tapeK) * tapeN);
-            }
+            // stol, tasma i pasmo epoki (wspolne z Blokowisko FX)
+            chr.tick (L, R);
             // bity (sampler 12-bit w stylu RX-11 / DMX)
             if (p.crush > 0.001f)
             {
@@ -330,6 +325,7 @@ private:
     std::array<FastComp, 3> cymComp;
     FastComp busComp, parComp;
     DelayLine wow, wowL;
+    Character chr;
     float wowPh = 0;
     OnePole tapeLpL, tapeLpR, ageL, ageR, dcL, dcR;
     float lastAge = -1, heldL = 0, heldR = 0;

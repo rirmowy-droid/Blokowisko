@@ -12,7 +12,7 @@ juce::String secs (float v, int) { return v < 1 ? juce::String (juce::roundToInt
 
 const char* kIds[] = { "waveA", "waveB", "pw", "octB", "detune", "mixB", "sub", "noise", "fm", "filter", "cutoff", "reso", "fenv", "drive", "keytrack",
                        "fA", "fD", "fS", "fR", "aA", "aD", "aS", "aR", "lfoRate", "lfoPitch", "lfoPwm", "lfoCutoff", "mono", "glide",
-                       "ens", "ensMix", "echoSync", "echoFb", "echoMix", "room", "roomMix", "tape", "volume",
+                       "ens", "ensMix", "echoSync", "echoFb", "echoMix", "room", "roomMix", "tape", "volume", "console", "consDrive", "tapeType", "era",
                        "key", "prog", "chordLen", "chordRhythm", "bassRhythm", "octave", "sevenths", "layer", "seq", "run", "tempo" };
 } // namespace
 
@@ -68,7 +68,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SynthProcessor::createLayout
     f ("lfoCutoff", "LFO: filtr", Range (0, 1), d.lfoCutoff, pct);
     b ("mono", "Mono", d.mono);
     f ("glide", "Poślizg", Range (0, 500, 0, 0.5f), d.glide, [] (float v, int) { return juce::String (juce::roundToInt (v)) + " ms"; });
-    c ("ens", "Chorus", { pl ("Wyłączony"), "Chorus", "Ensemble (smyczki)" }, d.ens);
+    c ("ens", "Chorus", { pl ("Wyłączony"), "Chorus Juno I", "Ensemble (smyczki)", "Chorus Juno II" }, d.ens);
     f ("ensMix", "Chorus: mix", Range (0, 1), d.ensMix, pct);
     c ("echoSync", "Echo: rytm", { "1/8", pl ("1/8 z kropką"), "1/4", pl ("1/4 z kropką"), "1/2" }, d.echoSync);
     f ("echoFb", "Echo: powtórzenia", Range (0, 1.0f), d.echoFb, pct);
@@ -77,6 +77,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout SynthProcessor::createLayout
     f ("roomMix", "Pogłos: mix", Range (0, 1), d.roomMix, pct);
     f ("tape", "Taśma", Range (0, 1), d.tape, pct);
     f ("volume", "Głośność", Range (0, 1.5f), d.volume, pct);
+    c ("console", "Stół", { "Czysto", "Helios", "Neve 1073", "SSL 4000E", pl ("Z PRL") }, d.console);
+    f ("consDrive", "Stół: nasycenie", Range (0, 1), d.consDrive, pct);
+    c ("tapeType", "Rodzaj taśmy", { "Studio 2\"", "Szpulowiec", "Kaseta", "Kopia z kopii" }, d.tapeType);
+    c ("era", "Epoka", { "Bez", "Old school", "Modern ciemny" }, d.era);
 
     juce::StringArray keys; for (int k = 0; k < 12; ++k) keys.add (bchords::noteName (k));
     juce::StringArray progs; for (const auto& p : bchords::progressions()) progs.add (pl (p.name));
@@ -160,6 +164,7 @@ void SynthProcessor::pullParams()
     p.mono = mono; p.glide = get ("glide");
     p.ens = (int) get ("ens"); p.ensMix = get ("ensMix"); p.echoSync = (int) get ("echoSync"); p.echoFb = get ("echoFb"); p.echoMix = get ("echoMix");
     p.room = (int) get ("room"); p.roomMix = get ("roomMix"); p.tape = get ("tape"); p.volume = get ("volume");
+    p.console = (int) get ("console"); p.consDrive = get ("consDrive"); p.tapeType = (int) get ("tapeType"); p.era = (int) get ("era");
 }
 
 void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -285,6 +290,7 @@ void SynthProcessor::applyPreset (int index)
     set ("mono", v.mono ? 1.0f : 0.0f); set ("glide", v.glide);
     set ("ens", (float) v.ens); set ("ensMix", v.ensMix); set ("echoSync", (float) v.echoSync); set ("echoFb", v.echoFb); set ("echoMix", v.echoMix);
     set ("room", (float) v.room); set ("roomMix", v.roomMix); set ("tape", v.tape); set ("volume", v.volume);
+    set ("console", (float) v.console); set ("consDrive", v.consDrive); set ("tapeType", (float) v.tapeType); set ("era", (float) v.era);
     if (ps[(size_t) index].mono) set ("layer", 1.0f); // mono = linia basu / melodii
 }
 

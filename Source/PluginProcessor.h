@@ -81,6 +81,7 @@ private:
     std::atomic<float>* pMachine = nullptr, *pSwing = nullptr, *pTempo = nullptr, *pRun = nullptr, *pSeq = nullptr;
     std::atomic<float>* pHan = nullptr, *pHanMs = nullptr, *pPlate = nullptr, *pTape = nullptr, *pCrush = nullptr, *pMaster = nullptr;
     std::atomic<float>* pGated = nullptr, *pGateMs = nullptr, *pHedges = nullptr, *pSqueeze = nullptr, *pParallel = nullptr;
+    std::atomic<float>* pEra = nullptr, *pConsole = nullptr, *pConsDrive = nullptr, *pTapeType = nullptr;
     std::atomic<float>* pLvl[blok::kNumLanes] {}, *pTune[blok::kNumLanes] {}, *pDec[blok::kNumLanes] {}, *pPan[blok::kNumLanes] {}, *pMute[blok::kNumLanes] {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BlokProcessor)

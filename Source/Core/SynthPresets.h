@@ -19,6 +19,7 @@ struct B // budowniczy parametrow, zeby presety byly czytelne
     B& aenv (float a, float d, float s, float r) { p.aA = a; p.aD = d; p.aS = s; p.aR = r; return *this; }
     B& lfo (float rate, float pitch, float pwm, float cut) { p.lfoRate = rate; p.lfoPitch = pitch; p.lfoPwm = pwm; p.lfoCutoff = cut; return *this; }
     B& play (bool mono, float glide) { p.mono = mono; p.glide = glide; return *this; }
+    B& chr (int console, float drive, int tapeType, int era) { p.console = console; p.consDrive = drive; p.tapeType = tapeType; p.era = era; return *this; }
     B& fx (int ens, float ensMix, int echoSync, float echoFb, float echoMix, int room, float roomMix, float tape, float vol = 0.7f)
     { p.ens = ens; p.ensMix = ensMix; p.echoSync = echoSync; p.echoFb = echoFb; p.echoMix = echoMix; p.room = room; p.roomMix = roomMix; p.tape = tape; p.volume = vol; return *this; }
 };
@@ -28,7 +29,7 @@ enum { UK = 0, EE = 1, OTHER = 2, OLD = 0, NEW = 1 };
 // echo: 0 = 1/8, 1 = 1/8., 2 = 1/4 | przestrzen: 1 plyta, 2 katedra
 inline std::vector<Preset> makePresets()
 {
-    return {
+    std::vector<Preset> v = {
     { "Smyczki Omni", UK, OLD, false, "ARP Omni z sekcją smyczków – płaszcz pod „Closer” (Joy Division).",
       B().osc (0, 0, 0, 6, .5f).filt (2, 3500, .1f, 0, 0).aenv (.35f, .5f, .9f, 1.2f).fx (2, .9f, 2, .2f, 0, 1, .35f, .15f).p },
     { "Transcendent lead", UK, OLD, true, "Monofoniczny Transcendent 2000, złożony przez Sumnera z zestawu do samodzielnego montażu.",
@@ -59,7 +60,25 @@ inline std::vector<Preset> makePresets()
       B().osc (1, 1, 0, 6, .3f, .3f).filt (2, 2500, .3f, .3f, 0).fenv (.002f, .15f, .2f, .15f).aenv (.002f, .2f, .3f, .2f).lfo (.2f, 0, .3f, 0).fx (0, 0, 1, .45f, .3f, 1, .25f, .15f).p },
     { "Czysta piła", OTHER, OLD, false, "Punkt wyjścia: jedna piła, otwarty filtr, bez efektów.",
       B().osc (0, 0, 0, 0, 0).filt (0, 8000, .1f, 0, 0).aenv (.005f, .3f, .8f, .3f).fx (0, 0, 2, 0, 0, 0, 0, 0).p },
+    // brudne old school i chorus Juno (dopisane na koncu, zeby nie przesuwac numerow w starych projektach)
+    { "Omni na taśmie (brud)", UK, OLD, false, "Smyczki Omni dociśnięte na stole i mocno nasycone taśmą 2\" – brud zamiast połysku.",
+      B().osc (0, 0, 0, 7, .5f).filt (2, 3000, .1f, 0, .3f).aenv (.3f, .5f, .9f, 1.0f).fx (2, .85f, 2, .2f, 0, 1, .3f, .5f).chr (2, .75f, 0, 1).p },
+    { "Polivoks z magnitizdatu", EE, OLD, true, "Przesterowany Polivoks przez stół z PRL i kopię z kopii – ciemno, pływa, gęsto.",
+      B().osc (0, 1, 0, 9, .5f).filt (1, 1400, .45f, .35f, .6f).fenv (.002f, .25f, .3f, .2f).aenv (.002f, .3f, .7f, .2f).play (true, 40).fx (0, 0, 1, .4f, .25f, 1, .2f, .45f).chr (4, .8f, 3, 1).p },
+    { "Juno I – zimne smyczki", EE, OLD, false, "Chorus jak w Juno-60, tryb I (ok. 0,4 Hz): miękki pad z ciemnym, lekko szumiącym BBD.",
+      B().osc (0, 1, 0, 4, .4f, .4f).filt (2, 2600, .1f, .1f, 0).aenv (.25f, .5f, .85f, 1.0f).lfo (.3f, 0, .2f, 0).fx (1, .8f, 2, .2f, 0, 1, .25f, .2f).p },
+    { "Juno II – pad z bloku", EE, NEW, false, "Chorus Juno-60, tryb II (ok. 0,6 Hz, głębiej): szeroki, falujący pad pod zimną falę.",
+      B().osc (1, 0, 0, 6, .5f, .35f).filt (2, 2000, .15f, .1f, 0).aenv (.3f, .6f, .85f, 1.3f).lfo (.25f, 0, .35f, 0).fx (3, .8f, 2, .3f, .1f, 2, .3f, .15f).p },
     };
+    // stol, tasma i pasmo epoki wg regionu (jak w Blokowisko FX); presety z wlasnym .chr() zostaja
+    for (auto& x : v)
+    {
+        if (x.p.era != 0 || x.p.console != 0) continue;
+        if (x.region == OTHER) continue;                                         // „Czysta piła” zostaje czysta
+        if (x.era == OLD) { x.p.era = 1; x.p.console = x.region == EE ? 4 : 2; x.p.tapeType = x.region == EE ? 1 : 0; }
+        else              { x.p.era = 2; x.p.console = 0; x.p.tapeType = x.region == EE ? 2 : 0; }
+    }
+    return v;
 }
 
 #if __has_include("SynthTrims.h")

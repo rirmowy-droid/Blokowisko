@@ -161,14 +161,18 @@ SynthEditor::SynthEditor (SynthProcessor& p) : AudioProcessorEditor (p), proc (p
     toggle ("mono", "Mono", "Jeden głos naraz – do basu i melodii. Z poślizgiem nuty przechodzą płynnie.");
     knob ("glide", "Poślizg", "Czas przejścia między nutami w trybie mono.");
     // efekty
-    combo ("ens", "Chorus jak w polifonach albo ensemble jak w smyczkach Solina / ARP Omni.");
+    combo ("ens", "Chorus Juno I (ok. 0,4 Hz) i II (ok. 0,6 Hz, głębiej) – ciemny chorus BBD jak w Juno-60 – albo ensemble jak w smyczkach Solina / ARP Omni.");
+    combo ("console", "Stół / przedwzmacniacz: Helios (Strawberry), Neve 1073, SSL 4000E albo stół z PRL (przybliżenie).");
+    combo ("tapeType", "Rodzaj taśmy dla gałki Taśma: studio 2\", szpulowiec, kaseta albo kopia z kopii. Szum wyłączony.");
+    combo ("era", "Pasmo epoki. Old school: 45 Hz – 11,5 kHz i łagodne nasycenie. Modern ciemny: góra do 8,5 kHz.");
+    knob ("consDrive", "Nasycenie", "Jak mocno sygnał wchodzi w transformatory stołu.");
     combo ("echoSync", "Echo w rytmie utworu.");
     combo ("room", "Pogłos.");
     knob ("ensMix", "Chorus", "Ile chorusa / ensemble.");
     knob ("echoFb", "Powtórz.", "Ile razy wraca echo.");
     knob ("echoMix", "Echo", "Głośność echa.");
     knob ("roomMix", "Pogłos", "Ile pogłosu.");
-    knob ("tape", "Taśma", "Nasycenie, przyciemnienie i lekkie falowanie taśmy.");
+    knob ("tape", "Taśma", "Ile taśmy: nasycenie, garb basu, utrata góry i lekkie pływanie – zależnie od rodzaju taśmy.");
     knob ("volume", "Głośność", "Głośność wyjścia (na końcu działa ogranicznik).");
 
     howTo.setText (pl ("1. Wybierz tonację i progresję.\n2. Kliknij GRAJ, żeby posłuchać.\n3. Przeciągnij AKORDY i BAS do piano rolla.\n4. Żeby progresja grała sama razem z FL, włącz „Sekwencer gra progresję” (domyślnie wyłączony – syntezator gra wtedy tylko nuty z piano rolla)."), juce::dontSendNotification);
@@ -333,6 +337,10 @@ void SynthEditor::resized()
     cap ("Pogłos", X + 352, 530, 100);  combos.at ("room")->setBounds (X + 352, 546, 170, 24);
     place ("ensMix", X + 536, 438); place ("echoFb", X + 600, 438); place ("echoMix", X + 664, 438);
     place ("roomMix", X + 536, 528); place ("tape", X + 600, 528); place ("volume", X + 664, 528);
+    cap ("Stół", X + 352, 580, 100);  combos.at ("console")->setBounds (X + 352, 596, 170, 24);
+    cap ("Taśma", X + 352, 626, 100); combos.at ("tapeType")->setBounds (X + 352, 642, 170, 24);
+    cap ("Epoka", X + 352, 672, 100);      combos.at ("era")->setBounds (X + 352, 688, 170, 24);
+    place ("consDrive", X + 600, 618);
     knobs.at ("keytrack")->s.setTooltip (pl ("Wyższe nuty otwierają filtr bardziej."));
 
     panels.push_back ({ pl ("Jak używać"), { X, 552, 330, 172 } });

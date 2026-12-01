@@ -81,7 +81,8 @@ private:
     juce::TooltipWindow tooltips { this, 500 };
 
     juce::Label title, machineInfo, patternInfo, sampleInfo, gridHelp;
-    juce::ComboBox machineBox, patternBox, lengthBox, barsBox, studioBox;
+    juce::ComboBox machineBox, patternBox, lengthBox, barsBox, studioBox, eraBox, consoleBox, tapeTypeBox;
+    std::unique_ptr<ComboAtt> eraAtt, consoleAtt, tapeTypeAtt;
     std::unique_ptr<ComboAtt> machineAtt;
     juce::ToggleButton withMachine { pl ("Automat z rytmu") }, seqButton { pl ("Sekwencer gra wzór") };
     std::unique_ptr<ButtonAtt> seqAtt, runAtt;

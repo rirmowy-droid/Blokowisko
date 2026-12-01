@@ -27,6 +27,9 @@ struct SynthParams
     float echoFb = 0.3f, echoMix = 0;
     int room = 0;                      // 0 wyl, 1 plyta, 2 katedra
     float roomMix = 0.2f, tape = 0.1f, volume = 0.7f;
+    int console = 0; float consDrive = 0.3f; // stol: 0 czysto, 1 Helios, 2 Neve 1073, 3 SSL 4000E, 4 stol z PRL
+    int tapeType = 0;                  // 0 2", 1 szpulowiec, 2 kaseta, 3 kopia z kopii
+    int era = 0;                       // 0 bez, 1 old school, 2 modern ciemny
 };
 
 inline float echoBeats (int s) { static const float b[5] = { 0.5f, 0.75f, 1.0f, 1.5f, 2.0f }; return b[std::clamp (s, 0, 4)]; }
@@ -170,6 +173,7 @@ public:
         room.prepare (fs);
         echoLp.setLP (3500, fs); echoHp.setLP (150, fs);
         tapeL.setLP (16000, fs); tapeR.setLP (16000, fs);
+        chr.prepare (fs); bbdL.lowpass (7000, 0.7f, fs); bbdR.lowpass (7000, 0.7f, fs);
         dcL.setLP (10, fs); dcR.setLP (10, fs);
         lastRoom = -1;
         monoStack.reserve (128);
@@ -218,9 +222,7 @@ public:
         if (p.room != lastRoom) { room.update (p.room == 1 ? 2 : (p.room == 2 ? 3 : 0), p.room == 2 ? 0.7f : 0.5f); lastRoom = p.room; }
         const float glideK = p.glide > 0.5f ? 1.0f - std::exp (-1.0f / (p.glide * 0.001f * fs * 0.3f)) : 1.0f;
         const float echoT = clampf ((float) (echoBeats (p.echoSync) * 60.0 / std::max (40.0, bpm)) * fs, 0.03f * fs, 2.4f * fs);
-        const float tapeK = 1.0f + p.tape * 2.5f, tapeN = 1.0f / std::tanh (tapeK);
-        const float tLp = 18000.0f - p.tape * 9000.0f;
-        tapeL.setLP (tLp, fs); tapeR.setLP (tLp, fs);
+        { CharParams cp; cp.console = p.console; cp.consDrive = p.consDrive; cp.tapeType = p.tapeType; cp.tape = p.tape; cp.era = p.era; chr.update (cp); }
         const float ms = 0.001f * fs;
         const int nv = p.mono ? 1 : kVoices;
 
@@ -237,12 +239,14 @@ public:
             if (p.ens > 0 && p.ensMix > 0.001f)
             {
                 chL.push (x); chR.push (x);
-                ensPh += (p.ens == 1 ? 0.5f : 0.6f) / fs; if (ensPh >= 1) ensPh -= 1;
+                ensPh += (p.ens == 1 ? 0.4f : (p.ens == 3 ? 0.6f : 0.6f)) / fs; if (ensPh >= 1) ensPh -= 1;
                 float wl = 0, wr = 0;
-                if (p.ens == 1)
+                if (p.ens == 1 || p.ens == 3)
                 {
-                    const float s = std::sin (2 * kPi * ensPh);
-                    wl = chL.read ((7.0f + 3.0f * s) * ms); wr = chR.read ((7.0f - 3.0f * s) * ms);
+                    // chorus Juno-60 (MN3009): tryb I ok. 0,4 Hz, tryb II ok. 0,6 Hz i glebiej; LFO trojkatne, kanaly w przeciwfazie
+                    const float tri = 4.0f * std::fabs (ensPh - 0.5f) - 1.0f, dev = p.ens == 1 ? 1.4f : 2.0f;
+                    wl = bbdL.tick (std::tanh (1.3f * chL.read ((3.5f + dev * tri) * ms)) / 1.3f);
+                    wr = bbdR.tick (std::tanh (1.3f * chR.read ((3.5f - dev * tri) * ms)) / 1.3f);
                 }
                 else
                 {
@@ -275,7 +279,7 @@ public:
                 float rl, rr; room.tick (l, r, rl, rr);
                 l += rl * p.roomMix * 0.6f; r += rr * p.roomMix * 0.6f;
             }
-            if (p.tape > 0.001f) { l = tapeL.lp (std::tanh (l * tapeK) * tapeN); r = tapeR.lp (std::tanh (r * tapeK) * tapeN); }
+            chr.tick (l, r); // stol, tasma i pasmo epoki
             l = dcL.hp (l) * p.volume; r = dcR.hp (r) * p.volume;
             if (! std::isfinite (l) || ! std::isfinite (r)) { panic(); chL.clear(); chR.clear(); echo.clear(); room.clear(); l = r = 0; }
             // ochrona uszu: jesli wyjscie przez ~0,3 s stoi przy pelnej skali, wycisz i zresetuj
@@ -295,6 +299,8 @@ private:
     std::vector<int> monoStack;
     unsigned ageCounter = 0;
     DelayLine chL, chR, echo;
+    Character chr;
+    Biquad bbdL, bbdR;
     blokfx::Room room;
     int lastRoom = -1;
     OnePole echoLp, echoHp, tapeL, tapeR, dcL, dcR;

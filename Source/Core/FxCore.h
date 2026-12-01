@@ -3,6 +3,7 @@
 // podwojenie (ADT), przestrzen, tasma. Bez zaleznosci od JUCE.
 #pragma once
 #include "Dsp.h"
+#include "Character.h"
 #include <array>
 #include <string>
 
@@ -64,44 +65,7 @@ struct FxParams
     float consDrive = 0.3f;
 };
 
-constexpr int kNumTapes = 4, kNumConsoles = 5;
-inline const char* tapeTypeName (int t)
-{
-    static const char* n[kNumTapes] = { "Studio 2\"", "Szpulowiec", "Kaseta", "Kopia z kopii" };
-    return n[std::clamp (t, 0, kNumTapes - 1)];
-}
-inline const char* consoleName (int c)
-{
-    static const char* n[kNumConsoles] = { "Czysto (DAW)", "Helios", "Neve 1073", "SSL 4000E", "Stol z PRL" };
-    return n[std::clamp (c, 0, kNumConsoles - 1)];
-}
-
-// Charakter tasmy (przyblizenia z typowych danych: garb glowicy, pasmo, wow/flutter dla danej predkosci).
-struct TapeDef { float bumpF, bumpDb, lpF, hpF, satMul, wowPct, wowHz, flutPct, flutHz; };
-inline const TapeDef& tapeDef (int t)
-{
-    static const TapeDef d[kNumTapes] = {
-        { 55,  2.0f, 18000, 20, 1.0f, 0.03f, 0.5f, 0.02f, 9.0f },  // 2" 15/30 ips: szerokie pasmo, maly garb, niskie wow
-        { 80,  2.5f, 14000, 30, 1.3f, 0.08f, 0.6f, 0.05f, 7.0f },  // domowy/polprofesjonalny szpulowiec 19 cm/s
-        { 100, 3.0f, 10000, 40, 1.6f, 0.15f, 0.8f, 0.10f, 6.0f },  // kaseta 4,76 cm/s (Portastudio, dyktafon)
-        { 110, 3.0f,  7000, 70, 1.8f, 0.25f, 0.6f, 0.12f, 5.0f },  // kilka pokolen kopiowania: ciemno, waskie pasmo
-    };
-    return d[std::clamp (t, 0, kNumTapes - 1)];
-}
-
-// Barwa stolu / przedwzmacniacza (przyblizenia; w Heliosie i Neve charakter daje transformator i EQ).
-struct ConsoleDef { float hpF, loF, loDb, midF, midDb, hiF, hiDb, lpF, asym, gainDb; };
-inline const ConsoleDef& consoleDef (int c)
-{
-    static const ConsoleDef d[kNumConsoles] = {
-        { 10,  100, 0,     1000, 0,    10000, 0,     22000, 0,     0 },
-        { 20,  100, 1.5f,  2500, 0.5f, 10000, 1.0f,  18000, 0.12f, 9 },  // Helios: gruby dol, otwarta gora, transformator
-        { 25,  110, 1.5f,  1600, 1.0f, 12000, 1.5f,  20000, 0.08f, 8 },  // Neve 1073: srodek z „miesem”, jedwabista gora
-        { 30,  80,  0.5f,  3000, 0.5f, 8000,  1.0f,  22000, 0.02f, 4 },  // SSL 4000E: czysto, ciasno, jasniej
-        { 50,  150, 1.0f,  1000, 1.5f, 6000, -1.5f,  12000, 0.18f, 12 }, // stol z PRL: waskie pasmo, wczesniej sie przesterowuje
-    };
-    return d[std::clamp (c, 0, kNumConsoles - 1)];
-}
+// stol i tasma: wspolne z perkusja i syntezatorem -> Character.h
 
 // ---------------------------------------------------------------- wzmacniacz (jeden kanal)
 class AmpChannel
