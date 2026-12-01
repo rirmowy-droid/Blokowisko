@@ -93,3 +93,18 @@ Nowe w automacie: **Bramka** + **Czas bramki** (bramkowany pogłos na werbel, to
 - **Stół**: HP + półki + pik środka + transformator (tanh z asymetrią = parzyste harmoniczne), gałka „Nasycenie”. Helios/Neve/SSL/PRL to przybliżenia charakteru, nie pomiary konkretnych egzemplarzy.
 - **Taśma**: nasycenie, garb głowicy (55–110 Hz), utrata góry (18 → 7 kHz), wow/flutter liczone z typowych procentów dla prędkości (2″: 0,03%, szpulowiec 0,08%, kaseta 0,15%, kopia 0,25%). **Szum domyślnie 0** i presety go nie włączają.
 - Głośność presetów wyrównana na nowo (`test/render_fx --trims`), test 400 losowych ustawień bez NaN i bez przesterowania wyjścia (szczyt 0,95), cisza na wejściu = cisza na wyjściu przy szumie 0.
+
+## Drugi pomiar: dynamika, transjenty, szum i „brud” (1.12.2026)
+Na tych samych nagraniach (`analysis/dyn.py`): krest w oknach 50 ms, najszybsze narastanie obwiedni (atak, 5 ms), szum w paśmie 6–12 kHz w najcichszych miejscach, płaskość widma 1–6 kHz (gęstość: przester, taśma, przesłuchy, talerze, pogłos).
+
+| | krest 50 ms | atak | szum | gęstość 1–6 kHz |
+|---|---|---|---|---|
+| old (JD, Kino, Madame) | 9,6–10,5 dB | 5,8–9,5 dB | −12 … −23 dB (JD Shadowplay −39) | −6 … −9 dB |
+| modern (Molchat, Lebanon Hanover) | 8,7–9,1 | 5,2–9,1 | −20 … −40 | −12 |
+| nasz miks testowy, stare presety | 8,4–9,3 | 5,0–6,1 | −12 … −16 | −15 … −24 |
+
+Wnioski:
+- Old school nie jest mocno ściśnięty na sumie, ale ma gęsty, brudny środek. Stare presety były na to za czyste.
+- Pasmo old school: poniżej 40 Hz prawie nic (31,5 Hz ok. −15 dB względem 50 Hz), powyżej 10 kHz szybki spadek (12,5 kHz ok. −9 dB, 16 kHz −15…−20 dB względem 1 kHz). Krzywa „old” miała pasmo 28 Hz – 17 kHz, czyli jak współczesny miks: teraz 45 Hz – 11,5 kHz.
+- Dodane presety „brudne” (Strawberry na taśmie, Brudny Hook, Werbel przez Heliosa, Wokal przez kompresor, CBGB na taśmie, Dom Pioniera, Magnitizdat, Jarocin z kasety, Bas z Tonpressu): mocniejszy przester, kompresja na śladzie, docisnięty stół i więcej taśmy. Kompresję dobrano tak, żeby atak i krest miksu testowego zostały w zakresie nagrań (zbyt mocna kompresja dawała atak 1,5–2,8 dB – płasko jak współcześnie).
+- Ograniczenie: miks testowy jest syntetyczny (gitara Karplus-Strong, automat perkusyjny), więc krzywej EQ całego miksu nie da się z nim uczciwie porównać – porównywalne są brzegi pasma, dynamika i szerokość. Pełne porównanie wymaga Twojego nagrania puszczonego przez wtyczkę.

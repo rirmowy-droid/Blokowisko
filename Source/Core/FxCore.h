@@ -264,11 +264,12 @@ public:
         // Modern: mniej subbasu, ciemna gora, waskie stereo, glosniej i mocniej scisniete.
         if (p.era == 0)
         {
-            for (auto* b : { &eHpL, &eHpR })   b->highpass (28, 0.7f, fs);
+            // pasmo jak na nagraniach: ponizej 40 Hz prawie nic (31,5 Hz ok. -15 dB), powyzej 10 kHz szybki spadek (12,5 kHz ok. -9 dB)
+            for (auto* b : { &eHpL, &eHpR })   b->highpass (45, 0.85f, fs);
             for (auto* b : { &ePkL, &ePkR })   b->lowShelf (150, 3.0f, fs);
             for (auto* b : { &eLp2L, &eLp2R }) b->peak (2300, 1.0f, 2.5f, fs);
-            for (auto* b : { &eShL, &eShR })   b->highShelf (6000, 2.0f, fs);
-            for (auto* b : { &eLpL, &eLpR })   b->lowpass (17000, 0.6f, fs);
+            for (auto* b : { &eShL, &eShR })   b->highShelf (6000, 1.0f, fs);
+            for (auto* b : { &eLpL, &eLpR })   b->lowpass (11500, 0.7f, fs);
             width = 1.25f;
         }
         else if (p.era == 2)
@@ -682,6 +683,26 @@ inline std::vector<Preset> makePresets()
       mk (5, 0, 0, 0, 0, 0,           3, .3f, .5f, .5f,   4, 400, .5f, .2f, .4f, .3f,    3, .9f, .5f, .2f, .15f) },
     { "Bębny z blokowiska", EE, NEW, "Bębny", "Automat w pokoju, podwojony i lekko na taśmie (Ploho, Molchat Doma).",
       mk (5, .3f, 0, 0, 0, .4f,       0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .4f, .25f, .3f, .2f) },
+    // ============================================================ OLD SCHOOL – BRUDNE (dopisane na koncu, zeby nie przesuwac numerow w starych projektach)
+    // Pomiar 6 nagran z lat 1979-90: widmo 1-6 kHz o 6-15 dB „gestsze” (przester, tasma, przesluchy) niz nasze czyste presety.
+    { "Strawberry na taśmie", UK, OLD, "Gitara", "AC30 pchnięty w przester, kompresja, stół Helios dociśnięty i taśma 2\" mocno nasycona – brud zamiast połysku (Joy Division / Hannett).",
+      mk (1, .65f, .1f, .3f, 0, .3f,  0, .5f, .5f, 0,     0, 380, .25f, .15f, .35f, .12f, 2, .45f, .2f, .35f, .55f) },
+    { "Brudny Hook", UK, OLD, "Bas", "Bas grany wysoko przez rozkręcony piec, ściśnięty i nasycony na stole i taśmie.",
+      mk (4, .8f, 0, .45f, .2f, .4f,  0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .3f, .1f, .15f, .5f) },
+    { "Werbel przez Heliosa", UK, OLD, "Bębny", "Automat ostro ściśnięty i przepchnięty przez transformatory stołu i taśmę, z małym pokojem.",
+      mk (5, .5f, .1f, .2f, 0, .45f,    0, .5f, .5f, 0,     0, 25, .1f, 0, .5f, .12f,      1, .35f, .2f, .3f, .55f) },
+    { "Wokal przez kompresor", UK, OLD, "Wokal", "Głos mocno ściśnięty, z pazurem ze stołu, płyta i taśma.",
+      mk (5, .3f, 0, .2f, .1f, .7f,    0, .5f, .5f, 0,     4, 400, .2f, .1f, .45f, .12f,  2, .5f, .25f, .2f, .45f) },
+    { "CBGB na taśmie", US, OLD, "Gitara", "Lampowy Fender rozkręcony do granicy, stół i taśma 2\" na czerwono.",
+      mk (2, .7f, .1f, .3f, .1f, .25f, 0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .3f, .15f, 0, .5f) },
+    { "Dom Pioniera", EE, OLD, "Gitara", "Piec z epoki rozkręcony, stół z PRL przesterowany i domowy szpulowiec – nagrania z prowizorycznego studia (AnTrop, Leningrad).",
+      mk (3, .55f, .1f, .35f, 0, .25f,   1, .7f, .4f, .35f,  3, 350, .3f, .3f, .4f, .15f,   1, .35f, .25f, .2f, .6f) },
+    { "Magnitizdat", EE, OLD, "Gitara", "Czysta gitara z chorusem, ale przegrana kilka razy z taśmy na taśmę: ciemno, pływa i gęstnieje.",
+      mk (0, .45f, .1f, .3f, .1f, .25f, 1, .8f, .5f, .5f,  3, 350, .3f, .3f, .4f, .2f,    2, .5f, .25f, .25f, .5f) },
+    { "Jarocin z kasety", EE, OLD, "Bębny", "Bębny jak z koncertowej kasety: ściśnięte, przesterowane na stole, kaseta.",
+      mk (5, .55f, .1f, .3f, -.1f, .5f, 0, .5f, .5f, 0,   2, 300, 0, 0, .5f, 0,          1, .5f, .3f, 0, .6f) },
+    { "Bas z Tonpressu", EE, OLD, "Bas", "Bas przez lampowy piec i stół z epoki na szpulowiec – ciepło, brudno, równo.",
+      mk (4, .7f, .1f, .35f, 0, .4f,   0, .5f, .5f, 0,     2, 300, 0, 0, .5f, 0,          1, .3f, .1f, 0, .55f) },
     };
     // modern zespolowy, sprezyna i slapback wg wskazowek dla wspolczesnego post-punku (przyblizone)
     auto ov = [&v] (const char* name, auto fn) { for (auto& x : v) if (std::string (x.name) == name) fn (x); };
@@ -717,6 +738,14 @@ inline std::vector<Preset> makePresets()
     ov ("Doomer",              [] (Preset& x) { x.p.tapeType = 2; });
     ov ("Bębny z blokowiska",  [] (Preset& x) { x.p.tapeType = 2; });
     ov ("Głos z Rock-Klubu",   [] (Preset& x) { x.p.tapeType = 3; x.p.tape = .25f; }); // nagrania kopiowane z tasmy na tasme (magnitizdat)
+    // brudne old school: mocniej dociskany stol
+    for (auto* n : { "Strawberry na taśmie", "Brudny Hook", "Werbel przez Heliosa", "Wokal przez kompresor" })
+        ov (n, [] (Preset& x) { x.p.console = 1; x.p.consDrive = .75f; });
+    ov ("CBGB na taśmie",    [] (Preset& x) { x.p.consDrive = .7f; });
+    ov ("Dom Pioniera",      [] (Preset& x) { x.p.consDrive = .8f; });
+    ov ("Magnitizdat",       [] (Preset& x) { x.p.consDrive = .6f; x.p.tapeType = 3; });
+    ov ("Jarocin z kasety",  [] (Preset& x) { x.p.consDrive = .85f; x.p.tapeType = 2; });
+    ov ("Bas z Tonpressu",   [] (Preset& x) { x.p.consDrive = .7f; });
     return v;
 }
 
