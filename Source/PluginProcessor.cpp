@@ -194,13 +194,13 @@ juce::StringArray BlokProcessor::studioNames()
     return { pl ("Sucho, z bliska (Hedges)"), pl ("Hannett: AMS i płyta"), pl ("Talerze Hedgesa („Play For Today”)"), pl ("Bramkowany werbel (lata 80.)"),
              pl ("Ściśnięta szyna"), pl ("Kompresja równoległa (modern)"), pl ("Czysto – wszystko wyłączone"),
              pl ("Strawberry 1979 – brud (Helios + taśma)"), pl ("Leningrad na szpuli (AnTrop)"), pl ("Jarocin z kasety"), pl ("Magnitizdat – kopia z kopii"),
-             pl ("Mińsk 2018 (modern ciemny)") };
+             pl ("Mińsk 2018 (modern ciemny)"), pl ("Mieszkanie w Leningradzie („Gruppa krovi”)") };
 }
 
 void BlokProcessor::applyStudio (int index)
 {
     //                       hannett, ms, plate, tape, crush, gated, gateMs, hedges, squeeze, parallel, era, console, consDrive, tapeType
-    static const float t[12][15] = {
+    static const float t[13][15] = {
         { 0,   22, .25f, .1f,  0, 0,    250, 0,    .2f,  0,    0, 0, .3f,  0, .8f },
         { .5f, 22, .3f,  .25f, 0, 0,    250, 0,    .15f, 0,    1, 1, .4f,  0, .8f },
         { 0,   22, .2f,  .1f,  0, 0,    250, .7f,  0,    0,    0, 0, .3f,  0, .8f },
@@ -212,8 +212,9 @@ void BlokProcessor::applyStudio (int index)
         { 0,   22, .15f, .5f,  0, 0,    250, 0,    .35f, 0,    1, 4, .6f,  1, 1.0f },
         { 0,   22, 0,    .55f, 0, 0,    250, 0,    .5f,  0,    1, 4, .85f, 2, 1.25f },
         { 0,   22, .1f,  .45f, 0, 0,    250, 0,    .3f,  0,    1, 4, .5f,  3, 1.5f },
-        { 0,   22, .15f, .2f,  0, 0,    250, 0,    .5f,  .3f,  2, 0, .3f,  2, .95f } };
-    if (index < 0 || index >= 12) return;
+        { 0,   22, .15f, .2f,  0, 0,    250, 0,    .5f,  .3f,  2, 0, .3f,  2, .95f },
+        { 0,   22, .3f,  .35f, 0, 0,    250, 0,    .35f, 0,    1, 4, .4f,  3, 1.4f } };
+    if (index < 0 || index >= 13) return;
     static const char* ids[15] = { "hannett", "hannettMs", "plate", "tape", "crush", "gated", "gateMs", "hedges", "squeeze", "parallel", "era", "console", "consDrive", "tapeType", "master" };
     for (int k = 0; k < 15; ++k)
         if (auto* q = apvts.getParameter (ids[k])) q->setValueNotifyingHost (q->convertTo0to1 (t[index][k]));

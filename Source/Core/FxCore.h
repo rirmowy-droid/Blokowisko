@@ -708,6 +708,9 @@ inline std::vector<Preset> makePresets()
       mk (5, .05f, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .05f) },
     { "Master: zespół na żywo", UK, NEW, "Master", "Na sumę: modern zespołowy – stół SSL, pełne pasmo i delikatne klejenie 2:1.",
       mk (5, .05f, 0, 0, 0, 0,  0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  0, .4f, 0, 0, .1f) },
+    // ============================================================ WOKAL PRZEZ TELEFON (dopisane na koncu)
+    { "Głos przez telefon (Insight)", UK, OLD, "Wokal", "Hannett nagrał wokal Curtisa do „Insight” przez linię telefoniczną, żeby uzyskać „odległość”. Tu: wąskie pasmo ok. 300 Hz – 3,5 kHz, lekki przester i kaseta.",
+      mk (5, .5f, -1.0f, .6f, -1.0f, .5f, 0, .5f, .5f, 0,  2, 300, 0, 0, .5f, 0,  2, .3f, .12f, 0, .3f) },
     };
     // modern zespolowy, sprezyna i slapback wg wskazowek dla wspolczesnego post-punku (przyblizone)
     auto ov = [&v] (const char* name, auto fn) { for (auto& x : v) if (std::string (x.name) == name) fn (x); };
@@ -760,6 +763,7 @@ inline std::vector<Preset> makePresets()
     ov ("Master: Mińsk 2018",        [] (Preset& x) { x.p.console = 0; x.p.tapeType = 2; });
     ov ("Master: darkwave",          [] (Preset& x) { x.p.console = 0; });
     ov ("Master: zespół na żywo",    [] (Preset& x) { x.era = 2; x.p.era = 2; x.p.console = 3; x.p.consDrive = .3f; });
+    ov ("Głos przez telefon (Insight)", [] (Preset& x) { x.p.lowCut = 330; x.p.tapeType = 2; x.p.console = 4; x.p.consDrive = .5f; x.p.cab = false; });
     for (auto& x : v) if (std::string (x.source) == "Master") { x.p.lowCut = 20; x.p.cab = false; }
     return v;
 }

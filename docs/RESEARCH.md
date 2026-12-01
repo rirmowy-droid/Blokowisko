@@ -131,3 +131,16 @@ Błędy w dokumencie:
 - **Bębny**: nowe listy Epoka / Stół / Rodzaj taśmy i gałka Nasycenie. Nowe ustawienia studia: Strawberry 1979 – brud, Leningrad na szpuli, Jarocin z kasety, Magnitizdat, Mińsk 2018; „Hannett: AMS i płyta” dostał Heliosa i epokę old school. Głośność ustawień studia wyrównana (RMS ok. −19 dB).
 - **Syntezator**: to samo + chorus Juno I (ok. 0,4 Hz) i Juno II (ok. 0,6 Hz) zamiast zwykłego chorusa. Presety: Wielka Brytania old school → stół w stylu Neve i taśma 2″ (przybliżenie – „Closer” nagrano w Britannia Row, nie w Strawberry), Europa Wschodnia old school → stół z PRL i szpulowiec, modern → czysto + pasmo modern ciemny. Nowe: Omni na taśmie (brud), Polivoks z magnitizdatu, Juno I – zimne smyczki, Juno II – pad z bloku.
 - Taśma w bębnach i syntezatorze ma teraz wzmocnienie 1 dla cichych sygnałów (jak w FX), więc stare projekty mogą brzmieć trochę ciszej i czyściej przy małej Taśmie.
+
+## Dokument o bębnach i wokalu (1.12.2026)
+Potwierdzone i użyte:
+- Hannett kazał Morrisowi rozebrać zestaw i grać każdy bęben osobno, żeby stopa nie miała przesłuchów (Morris w The Vinyl Factory; Apple Music). → głosy automatu i tak są osobne i suche; „Sucho, z bliska” i „Hannett: AMS i płyta” zostają.
+- Wokal Curtisa w „Insight” nagrany przez linię telefoniczną dla „odległości” (Wikipedia: Unknown Pleasures). → nowy preset FX „Głos przez telefon (Insight)”: wąskie pasmo ok. 330 Hz – 3,5 kHz (przybliżenie pasma telefonu), stół z PRL dociśnięty, kaseta.
+- „Gruppa krovi” Kino: większość nagrań w mieszkaniu Gieorgija Guriânowa, dokończone w studiu Aleksieja Wiszni, rozpowszechniane jako magnitizdat (Wikipedia). → nowe ustawienie studia w bębnach „Mieszkanie w Leningradzie („Gruppa krovi”)”: płyta, stół z PRL, kopia z kopii.
+
+Błędy w dokumencie:
+- „Juju” wyprodukował Nigel Gray z zespołem w Surrey Sound (Leatherhead), nie Steve Lillywhite w Morgan Studios.
+- „Gruppa krovi” nie powstała „w studiu z najnowszym sprzętem radzieckim” – głównie w mieszkaniu perkusisty.
+- „Etazhi” to 2018, nie 2017; TR-707 i EHX Cathedral u Molchat Doma – brak potwierdzenia.
+- Niepotwierdzone: mikrofony kontaktowe C-ducer na „Seventeen Seconds”, Auratone w łazience przy bębnach JD, ping-pong AMS na werblu „She's Lost Control”, cytaty Rico Conninga, Variete w Tonpressie na Heliosie.
+- Ustawienia kompresorów i EQ z dokumentu (np. stopa 4:1, atak 1–5 ms) to ogólne porady, nie dane z sesji – nie zmieniałem na ich podstawie istniejących ustawień.
